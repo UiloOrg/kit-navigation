@@ -28,8 +28,7 @@
     "test:rules": "uilo-rules check"
   },
   "peerDependencies": {
-    "vue": "^3.5.0",
-    "vue-router": "^4.5.0"
+    "vue": "^3.5.0"
   },
   "devDependencies": {
     "@uilo/cli-config": "^0.1.0",

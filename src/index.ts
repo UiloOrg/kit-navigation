@@ -14,6 +14,8 @@ export {
   createRouterStrategy,
   createExternalStrategy,
   defaultStrategies,
+  type ExternalStrategyOptions,
+  type RouterStrategyOptions,
 } from './strategies';
 export { attachLinkHijack, type LinkHijackOptions } from './hijack';
 export {
@@ -27,6 +29,7 @@ export {
 } from './plugins/through-params';
 export { LOCATION_KEY, provideLocation, useLocation } from './vue';
 export type {
+  HistoryDriver,
   Location,
   LocationConfig,
   LocationLike,
@@ -38,4 +41,5 @@ export type {
   NavigationStrategy,
   PreventReason,
   ResolvedLocation,
+  RouterLike,
 } from './types';

@@ -16,6 +16,7 @@
 
 ## 强制红线
 
+- 核心零 vue-router 依赖（连类型都不 import）：路由只是 `strategies` 之一，由 `createRouterStrategy({ router })` 显式接入。
 - 不依赖 ua / hdp / wxSdk / resource-center / callapp；端差异一律通过 `strategies` 与 `openExternal` 注入。
 - `location-replace` 只保留 `NavigationStrategy` / `NavigationRule` 类型与文档设计稿；不导出占位函数，不实现规则表。
 - `<a>` 劫持默认关闭，只能经 `attachLinkHijack` 显式开启。

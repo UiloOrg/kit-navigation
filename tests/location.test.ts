@@ -1,9 +1,14 @@
-import { createRouter, createMemoryHistory } from 'vue-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { createRouter, createMemoryHistory, type Router } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createLocation } from '../src';
+import {
+  createLocation,
+  createRouterStrategy,
+  createExternalStrategy,
+  type Location,
+} from '../src';
 
-const createTestRouter = () =>
+const createTestRouter = (): Router =>
   createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -12,17 +17,35 @@ const createTestRouter = () =>
     ],
   });
 
+interface TestSetup {
+  router: Router;
+  location: Location;
+  pushSpy: ReturnType<typeof vi.spyOn>;
+  replaceSpy: ReturnType<typeof vi.spyOn>;
+  openExternal: ReturnType<typeof vi.fn>;
+}
+
+const createTestSetup = (): TestSetup => {
+  const router = createTestRouter();
+  const pushSpy = vi.spyOn(router, 'push');
+  const replaceSpy = vi.spyOn(router, 'replace');
+  const openExternal = vi.fn();
+  const location = createLocation({
+    base: router.options?.history?.base ?? '',
+    strategies: [createRouterStrategy({ router }), createExternalStrategy({ openExternal })],
+  });
+  return { router, location, pushSpy, replaceSpy, openExternal };
+};
+
 describe('resolveLocation（经 push 观测）', () => {
-  let router: ReturnType<typeof createTestRouter>;
-  let pushSpy: ReturnType<typeof vi.spyOn>;
+  let setup: TestSetup;
 
   beforeEach(() => {
-    router = createTestRouter();
-    pushSpy = vi.spyOn(router, 'push');
+    setup = createTestSetup();
   });
 
-  it('内部字符串路径补 origin 与 router base，并附加时间戳', async () => {
-    const location = createLocation({ router });
+  it('内部字符串路径补 origin 与 base，并附加时间戳', async () => {
+    const { location, pushSpy } = setup;
     await location.push('/apps?tab=list#top');
     expect(pushSpy).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -34,31 +57,24 @@ describe('resolveLocation（经 push 观测）', () => {
   });
 
   it('keepState 跳过时间戳参数', async () => {
-    const location = createLocation({ router });
+    const { location, pushSpy } = setup;
     await location.push('/apps', { keepState: true });
     const arg = pushSpy.mock.calls[0]?.[0] as { query: Record<string, unknown> };
     expect(Object.keys(arg.query)).not.toContain('__uilo_t');
   });
 
   it('外链按 catBaseReg 剥离 base 并走 external 策略', async () => {
-    const openExternal = vi.fn();
-    const location = createLocation({
-      router,
-      catBaseReg: /^\/(\w+-)+web/,
-      openExternal,
-    });
+    const { location, pushSpy, openExternal } = setup;
     await location.push('https://mall.example.com/mall-web/goods?sku=1', {
       throttle: false,
+      keepState: true,
     });
-    expect(openExternal).toHaveBeenCalledWith(
-      expect.stringContaining('/goods?sku=1'),
-      '_self',
-    );
+    expect(openExternal).toHaveBeenCalledWith(expect.stringContaining('/goods?sku=1'), '_self');
     expect(pushSpy).not.toHaveBeenCalled();
   });
 
   it('name 目标走 router 且保持 name 优先', async () => {
-    const location = createLocation({ router });
+    const { location, pushSpy } = setup;
     await location.push({ name: 'im', params: { id: '7' } });
     expect(pushSpy).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'im', params: { id: '7' } }),
@@ -66,71 +82,46 @@ describe('resolveLocation（经 push 观测）', () => {
   });
 });
 
-describe('setConfig', () => {
-  it('运行时替换 timeKey 与节流', async () => {
-    const router = createTestRouter();
-    const pushSpy = vi.spyOn(router, 'push');
-    const location = createLocation({ router });
-    location.setConfig({ timeKey: '__ts', throttle: false });
-    await location.push('/apps', { keepState: true });
-    const arg = pushSpy.mock.calls[0]?.[0] as { query: Record<string, unknown> };
-    expect(Object.keys(arg.query)).not.toContain('__ts');
-    await location.push('/apps');
-    const arg2 = pushSpy.mock.calls[1]?.[0] as { query: Record<string, unknown> };
-    expect(Object.keys(arg2.query)).toContain('__ts');
-  });
-});
-
 describe('push / replace / history 方法', () => {
-  let router: ReturnType<typeof createTestRouter>;
-
-  beforeEach(() => {
-    router = createTestRouter();
-  });
-
   it('replace 走 router.replace', async () => {
-    const replaceSpy = vi.spyOn(router, 'replace');
-    const location = createLocation({ router });
+    const { location, replaceSpy } = createTestSetup();
     await location.replace('/apps');
     expect(replaceSpy).toHaveBeenCalled();
   });
 
-  it('go / back / forward 转发到 router', () => {
-    const goSpy = vi.spyOn(router, 'go');
-    const location = createLocation({ router });
+  it('go / back / forward 默认走 history.go', () => {
+    const goSpy = vi.spyOn(window.history, 'go');
+    const location = createLocation();
     location.go(2);
     location.back();
     location.forward();
     expect(goSpy.mock.calls).toEqual([[2], [-1], [1]]);
+    goSpy.mockRestore();
   });
 
-  it('无 router 时 go 走 history.go', () => {
-    const goSpy = vi.spyOn(window.history, 'go');
-    const location = createLocation();
-    location.go(-2);
-    expect(goSpy).toHaveBeenCalledWith(-2);
-    goSpy.mockRestore();
+  it('注入 historyDriver 后转发', () => {
+    const driver = { go: vi.fn() };
+    const location = createLocation({ historyDriver: driver });
+    location.go(3);
+    location.back();
+    location.forward();
+    expect(driver.go.mock.calls).toEqual([[3], [-1], [1]]);
   });
 });
 
 describe('插件管道与错误处理', () => {
   it('插件按顺序执行并改写目标', async () => {
-    const router = createTestRouter();
-    const pushSpy = vi.spyOn(router, 'push');
+    const { location, pushSpy } = createTestSetup();
     const order: string[] = [];
-    const location = createLocation({
-      router,
-      plugins: [
-        (to, _from, ctx) => {
-          order.push('a');
-          ctx.event.on('mark', () => undefined);
-          return to;
-        },
-        (to) => {
-          order.push('b');
-          return { ...to, query: { ...to.query, from: 'plugin' } };
-        },
-      ],
+    const noop = (): void => undefined;
+    location.use((to, _from, ctx) => {
+      order.push('a');
+      ctx.event.on('mark', noop);
+      return to;
+    });
+    location.use((to) => {
+      order.push('b');
+      return { ...to, query: { ...to.query, from: 'plugin' } };
     });
     await location.push('/apps', { keepState: true });
     expect(order).toEqual(['a', 'b']);
@@ -139,74 +130,59 @@ describe('插件管道与错误处理', () => {
   });
 
   it('插件返回 false 时静默停止且不跳转', async () => {
-    const router = createTestRouter();
-    const pushSpy = vi.spyOn(router, 'push');
-    const location = createLocation({ router, plugins: [() => false] });
+    const { location, pushSpy } = createTestSetup();
+    location.use(() => false);
     await expect(location.push('/apps', { throttle: false })).resolves.toBe(false);
     expect(pushSpy).not.toHaveBeenCalled();
   });
 
   it('ctx.prevent 默认静默停止', async () => {
-    const router = createTestRouter();
-    const pushSpy = vi.spyOn(router, 'push');
-    const location = createLocation({
-      router,
-      plugins: [(_to, _from, ctx) => ctx.prevent('不允许跳转')],
-    });
+    const { location, pushSpy } = createTestSetup();
+    location.use((_to, _from, ctx) => ctx.prevent('不允许跳转'));
     await expect(location.push('/apps', { throttle: false })).resolves.toBe(false);
     expect(pushSpy).not.toHaveBeenCalled();
   });
 
   it('ctx.prevent throw 触发 onError 并停止', async () => {
-    const router = createTestRouter();
-    const pushSpy = vi.spyOn(router, 'push');
+    const { location, pushSpy } = createTestSetup();
+    location.use((_to, _from, ctx) =>
+      ctx.prevent({ code: 'blocked', message: '版本过低' }, { throw: true }),
+    );
     const onError = vi.fn();
-    const location = createLocation({
-      router,
-      plugins: [
-        (_to, _from, ctx) => ctx.prevent({ code: 'blocked', message: '版本过低' }, { throw: true }),
-      ],
-    });
     location.onError(onError);
     await expect(location.push('/apps', { throttle: false })).resolves.toBe(false);
     expect(pushSpy).not.toHaveBeenCalled();
-    const error = onError.mock.calls[0]?.[0] as { code: string; message: string };
-    expect(error.code).toBe('blocked');
-    expect(error.message).toBe('版本过低');
+    const error = onError.mock.calls[0]?.[0] as { reason: { code: string; message: string } };
+    expect(error.reason.code).toBe('blocked');
+    expect(error.reason.message).toBe('版本过低');
   });
 
   it('非 prevent 异常向上抛出', async () => {
-    const location = createLocation({
-      plugins: [
-        () => {
-          throw new Error('boom');
-        },
-      ],
+    const { location } = createTestSetup();
+    location.use(() => {
+      throw new Error('boom');
     });
     await expect(location.push('/apps', { throttle: false })).rejects.toThrow('boom');
   });
 
   it('beforeNavigate 在插件之后触发，可解绑', async () => {
-    const router = createTestRouter();
-    const hooks: string[] = [];
-    const hook = (to: { path: string }) => {
-      hooks.push(to.path);
-    };
-    const location = createLocation({ router, plugins: [(to) => to] });
-    const detach = location.beforeNavigate(hook);
+    const { location, pushSpy } = createTestSetup();
+    const paths: string[] = [];
+    const detach = location.beforeNavigate((to) => {
+      paths.push(String(to.path));
+    });
     await location.push('/apps', { throttle: false, keepState: true });
     detach();
     await location.push('/apps', { throttle: false, keepState: true });
-    expect(hooks).toEqual(['/apps']);
+    expect(paths).toEqual(['/apps']);
+    expect(pushSpy.mock.calls).toHaveLength(2);
   });
 });
 
 describe('节流', () => {
   it('默认 300ms 内第二次调用被忽略', async () => {
     vi.useFakeTimers();
-    const router = createTestRouter();
-    const pushSpy = vi.spyOn(router, 'push');
-    const location = createLocation({ router });
+    const { location, pushSpy } = createTestSetup();
     await location.push('/apps');
     await location.push('/apps?tab=1');
     vi.advanceTimersByTime(301);
@@ -216,9 +192,7 @@ describe('节流', () => {
   });
 
   it('options.throttle 为 false 关闭节流', async () => {
-    const router = createTestRouter();
-    const pushSpy = vi.spyOn(router, 'push');
-    const location = createLocation({ router });
+    const { location, pushSpy } = createTestSetup();
     await location.push('/apps', { throttle: false, keepState: true });
     await location.push('/apps', { throttle: false, keepState: true });
     expect(pushSpy.mock.calls).toHaveLength(2);
@@ -230,18 +204,44 @@ describe('策略扩展', () => {
     const router = createTestRouter();
     const custom = vi.fn(async () => undefined);
     const location = createLocation({
-      router,
-      strategies: [
-        { name: 'custom', match: () => true, navigate: custom },
-      ],
+      strategies: [{ name: 'custom', match: () => true, navigate: custom }],
     });
     await location.push('/apps', { throttle: false, keepState: true });
     expect(custom).toHaveBeenCalled();
     expect(router.currentRoute.value.path).toBe('/');
   });
+
+  it('target=_blank 走 window.open', async () => {
+    const { location } = createTestSetup();
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+    await location.push('https://other.example.com/x', {
+      throttle: false,
+      keepState: true,
+      target: '_blank',
+    });
+    expect(openSpy).toHaveBeenCalledWith(expect.stringContaining('/x'), '_blank', 'noopener');
+    openSpy.mockRestore();
+  });
+});
+
+describe('setConfig', () => {
+  it('运行时替换 timeKey 与节流', async () => {
+    const { location, pushSpy } = createTestSetup();
+    location.setConfig({ timeKey: '__ts', throttle: false });
+    await location.push('/apps', { keepState: true });
+    const arg = pushSpy.mock.calls[0]?.[0] as { query: Record<string, unknown> };
+    expect(Object.keys(arg.query)).not.toContain('__ts');
+    await location.push('/apps');
+    const arg2 = pushSpy.mock.calls[1]?.[0] as { query: Record<string, unknown> };
+    expect(Object.keys(arg2.query)).toContain('__ts');
+  });
 });
 
 describe('pushState / replaceState', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
   it('同一 URL 重复 pushState 跳过', () => {
     const pushStateSpy = vi.spyOn(window.history, 'pushState');
     const location = createLocation();
@@ -255,7 +255,7 @@ describe('pushState / replaceState', () => {
     const location = createLocation();
     location.pushState('/overlay-b');
     expect(window.sessionStorage.getItem('__uilo_history')).toBe('/overlay-b');
-    window.history.back();
+    window.dispatchEvent(new PopStateEvent('popstate'));
     expect(window.sessionStorage.getItem('__uilo_history')).toBeNull();
   });
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   addThroughParams,
@@ -8,6 +8,13 @@ import {
   getThroughParams,
   removeThroughParams,
 } from '../src';
+
+const defaults = getThroughParams();
+
+beforeEach(() => {
+  removeThroughParams(getThroughParams());
+  for (const key of defaults) addThroughParams(key);
+});
 
 describe('透传白名单', () => {
   it('默认白名单与增删查', () => {

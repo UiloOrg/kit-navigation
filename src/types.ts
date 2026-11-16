@@ -1,27 +1,26 @@
-import type { Router } from 'vue-router';
-
-/** 跳转目标：字符串 URL 或路由对象。 */
+/** 跳转目标：字符串 URL 或目标对象；扩展字段（如 name/params）透传给策略。 */
 export type LocationLike =
   | string
   | {
-      path?: string;
-      name?: string;
-      query?: Record<string, unknown>;
-      params?: Record<string, unknown>;
-      hash?: string;
-      origin?: string;
-      base?: string;
+      path?: string | undefined;
+      query?: Record<string, unknown> | undefined;
+      hash?: string | undefined;
+      origin?: string | undefined;
+      base?: string | undefined;
+      [key: string]: unknown;
     };
 
-/** 解析后的跳转目标。 */
+/**
+ * 解析后的跳转目标。
+ * `name` / `params` 等字段是路由策略的专属扩展，经索引签名原样透传给策略。
+ */
 export interface ResolvedLocation {
-  path: string;
+  path?: string | undefined;
   query: Record<string, unknown>;
-  hash?: string;
-  name?: string;
-  params?: Record<string, unknown>;
-  origin?: string;
-  base?: string;
+  hash?: string | undefined;
+  origin?: string | undefined;
+  base?: string | undefined;
+  [key: string]: unknown;
 }
 
 /** 单次导航选项。 */
@@ -31,7 +30,7 @@ export interface NavigateOptions {
    * 缺省使用实例级 `throttle` 配置。
    */
   throttle?: number | false;
-  /** 跳过时间戳参数（cacheKey）。 */
+  /** 跳过时间戳参数（timeKey）。 */
   keepState?: boolean;
   /** 其余键原样透传给插件与策略。 */
   [key: string]: unknown;
@@ -57,9 +56,9 @@ export interface NavigationEventBus {
 export interface NavigationContext {
   method: 'push' | 'replace';
   options: NavigateOptions;
-  /** 实例级配置（router、openExternal、strategies 等）。 */
+  /** 实例级配置（base、openExternal、strategies 等）。 */
   config: Readonly<LocationConfig>;
-  /** 事件总线；监听在导航结束后自动清理，避免跨次泄漏。 */
+  /** 事件总线；随本次导航构造，跨导航不共享。 */
   event: NavigationEventBus;
   /**
    * 阻止本次导航：返回 `Promise<false>` 静默停止；
@@ -80,7 +79,11 @@ export interface NavigationStrategy {
   /** 策略名，用于调试与测试断言。 */
   name: string;
   match: (to: ResolvedLocation, from: ResolvedLocation, ctx: NavigationContext) => boolean;
-  navigate: (to: ResolvedLocation, from: ResolvedLocation, ctx: NavigationContext) => void | Promise<void>;
+  navigate: (
+    to: ResolvedLocation,
+    from: ResolvedLocation,
+    ctx: NavigationContext,
+  ) => void | Promise<void>;
 }
 
 /**
@@ -93,10 +96,26 @@ export interface NavigationRule {
   prevent?: PreventReason;
 }
 
+/**
+ * 路由执行端的最小结构接口。
+ * `vue-router` 实例天然满足该结构（`options.history.base`），不 import 其类型。
+ */
+export interface RouterLike {
+  push: (to: unknown) => unknown;
+  replace: (to: unknown) => unknown;
+  go: (delta: number) => unknown;
+  options?: { history?: { base?: string } };
+}
+
+/** go / back / forward 的执行端；默认 `window.history`。 */
+export interface HistoryDriver {
+  go: (delta: number) => void;
+}
+
 /** 实例配置；`setConfig` 可整体替换 `strategies`。 */
 export interface LocationConfig {
-  /** Vue Router 实例；存在时同源同 base 的目标走 router。 */
-  router?: Router;
+  /** 应用基础路径；内部路径归属判定与外链 base 截取的对照值。 */
+  base?: string;
   /** 实例级节流毫秒数；`false` 关闭。默认 300。 */
   throttle?: number | false;
   /** 时间戳参数名，默认 `__uilo_t`。 */
@@ -109,8 +128,10 @@ export interface LocationConfig {
   catBaseReg?: RegExp;
   /** 外部链接打开方式；注入 Electron `shell.openExternal` 或 bridge。 */
   openExternal?: (url: string, target?: '_self' | '_blank') => void | Promise<void>;
-  /** 跳转策略；默认 `[routerStrategy, externalStrategy]`，传入则整体替换。 */
+  /** 跳转策略；默认仅 `externalStrategy`，传 router 需显式组装。 */
   strategies?: NavigationStrategy[];
+  /** go / back / forward 执行端；默认 `window.history`。 */
+  historyDriver?: HistoryDriver;
 }
 
 /** 导航核心实例。 */

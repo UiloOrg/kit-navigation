@@ -1,38 +1,53 @@
 import { serializeLocation } from './resolve';
-import type { NavigationContext, NavigationStrategy, ResolvedLocation } from './types';
 
-const pickRoute = (to: ResolvedLocation) => ({
+import type { NavigationStrategy, RouterLike } from './types';
+
+const pickRoute = (to: Record<string, unknown>) => ({
   path: to.name !== undefined ? undefined : to.path,
   name: to.name,
   query: to.query,
   params: to.params,
-  hash: to.hash ? `#${to.hash}` : undefined,
+  hash: typeof to.hash === 'string' && to.hash ? `#${to.hash}` : undefined,
 });
 
-/** 同源同 base 或按 name 的目标交给 Vue Router。 */
-export const createRouterStrategy = (): NavigationStrategy => ({
-  name: 'router',
-  match: (to, _from, ctx) => {
-    const router = ctx.config.router;
-    if (!router) return false;
-    const currentOrigin = window.location.origin;
-    if (to.origin !== undefined && to.origin !== currentOrigin) return false;
-    if (to.name !== undefined && to.path === undefined) return true;
-    return (to.base ?? '') === (router.history.base ?? '');
-  },
-  navigate: async (to, _from, ctx) => {
-    const router = ctx.config.router;
-    if (!router) return;
-    await router[ctx.method](pickRoute(to));
-  },
-});
+export interface RouterStrategyOptions {
+  /** 路由执行端；vue-router 实例天然满足 `RouterLike`。 */
+  router: RouterLike;
+  /** 应用基础路径；缺省读 `router.options.history.base`。 */
+  base?: string;
+}
+
+/**
+ * 把内部目标交给路由执行端（vue-router 等）。
+ * 需要显式组装：`strategies: [createRouterStrategy({ router }), createExternalStrategy()]`。
+ */
+export const createRouterStrategy = (options: RouterStrategyOptions): NavigationStrategy => {
+  const base = options.base ?? options.router.options?.history?.base ?? '';
+  return {
+    name: 'router',
+    match: (to) => {
+      if (to.name !== undefined && to.path === undefined) return true;
+      const currentOrigin = window.location.origin;
+      if (to.origin !== undefined && to.origin !== currentOrigin) return false;
+      return (to.base ?? '') === base;
+    },
+    navigate: async (to, _from, ctx) => {
+      const method = ctx.method;
+      await options.router[method](pickRoute(to as Record<string, unknown>));
+    },
+  };
+};
+
+export interface ExternalStrategyOptions {
+  /** 外链打开方式；未注入走原生 `location.href / location.replace`。 */
+  openExternal?: (url: string, target?: '_self' | '_blank') => void | Promise<void>;
+}
 
 /**
  * 外部链接兜底策略：必须放在策略数组最后。
- * `openExternal` 未注入时走原生 `location.href / location.replace`；
  * `options.target === '_blank'` 时用 `window.open`。
  */
-export const createExternalStrategy = (): NavigationStrategy => ({
+export const createExternalStrategy = (factoryOptions: ExternalStrategyOptions = {}): NavigationStrategy => ({
   name: 'external',
   match: () => true,
   navigate: (to, _from, ctx) => {
@@ -41,8 +56,9 @@ export const createExternalStrategy = (): NavigationStrategy => ({
       window.open(url, '_blank', 'noopener');
       return;
     }
-    if (ctx.config.openExternal) {
-      void ctx.config.openExternal(url, '_self');
+    const openExternal = ctx.config.openExternal ?? factoryOptions.openExternal;
+    if (openExternal) {
+      void openExternal(url, '_self');
       return;
     }
     if (ctx.method === 'replace') {
@@ -53,7 +69,6 @@ export const createExternalStrategy = (): NavigationStrategy => ({
   },
 });
 
-export const defaultStrategies = (): NavigationStrategy[] => [
-  createRouterStrategy(),
-  createExternalStrategy(),
+export const defaultStrategies = (factoryOptions?: ExternalStrategyOptions): NavigationStrategy[] => [
+  createExternalStrategy(factoryOptions),
 ];

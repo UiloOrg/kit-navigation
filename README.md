@@ -1,6 +1,8 @@
 # @uilo/location — 导航核心
 
-统一 Vue 3 应用的导航入口：`push / replace / go / back / forward`、插件管道、跳转策略分流与透传参数。基于 `vue-router@4`，重写自 `wanwu-base-vue` 的 `w-location` 与 `location-plugin-through-params`；`location-replace`（四端跳转）方案保留、暂不实现，只保留策略扩展点。
+统一 Vue 3 应用的导航入口：`push / replace / go / back / forward`、插件管道、跳转策略分流与透传参数。
+
+**核心零 vue-router 依赖**：Location 是「目的地解析 + 插件管道 + 策略分流」的上层抽象，路由只是执行端之一。vue-router 通过 `createRouterStrategy({ router })` 显式接入，浏览器跳转走 `createExternalStrategy()`，桌面 deep link / App bridge / 小程序同样以策略注入。重写自 `wanwu-base-vue` 的 `w-location` 与 `location-plugin-through-params`；`location-replace`（四端跳转）方案保留、暂不实现，只保留策略扩展点。
 
 ## 安装
 
@@ -18,10 +20,15 @@ import { createLocation, provideLocation, createThroughParamsPlugin } from '@uil
 const app = createApp(App);
 const router = createRouter({ history: createWebHistory(), routes });
 const location = createLocation({
-  router,
+  base: router.options.history.base,
+  strategies: [
+    createRouterStrategy({ router }),
+    createExternalStrategy({
+      // Electron / 桌面壳：外部链接交给 shell
+      openExternal: (url) => window.uiloBridge?.openExternal(url),
+    }),
+  ],
   plugins: [createThroughParamsPlugin()],
-  // Electron / 桌面壳：外部链接交给 shell
-  openExternal: (url) => window.uiloBridge?.openExternal(url),
 });
 
 provideLocation(app, location); // 组件内 useLocation()；旧写法 this.$location 同样可用
@@ -31,9 +38,11 @@ provideLocation(app, location); // 组件内 useLocation()；旧写法 this.$loc
 
 | 能力 | 说明 |
 | --- | --- |
-| `createLocation(options)` | 创建实例；`router`、`throttle`（默认 300ms）、`timeKey`、`historyKey`、`whiteOriginReg`、`catBaseReg`、`openExternal`、`strategies`、`plugins` |
+| `createLocation(options)` | 创建实例；`base`、`throttle`（默认 300ms）、`timeKey`、`historyKey`、`whiteOriginReg`、`catBaseReg`、`openExternal`、`strategies`、`historyDriver`、`plugins` |
+| `createRouterStrategy({ router, base? })` | 路由策略；vue-router 实例天然满足 `RouterLike`（duck-type，不 import 其类型） |
+| `createExternalStrategy({ openExternal? })` | 外部跳转兜底策略，须放策略数组最后 |
 | `push(to, options?)` / `replace(to, options?)` | 节流导航；`options.throttle: false` 关闭、`keepState` 跳过时间戳 |
-| `go / back / forward` | 有 `router` 走 router，否则走 `history` |
+| `go / back / forward` | 默认走 `history.go`；`historyDriver` 可注入 router 等执行端 |
 | `pushState(url, state?)` / `replaceState(url)` | `pushState` 按 `historyKey` 去重，浏览器返回时清理 |
 | `resolve(to)` | 字符串/对象 → `{ path, query, hash, name, params, origin, base }` |
 | `use(plugin)` / `beforeNavigate(fn)` / `onError(fn)` | 均返回解绑函数；`offBeforeNavigate` 可按引用解绑 |
