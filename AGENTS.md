@@ -21,5 +21,5 @@
 - `location-replace` 只保留 `NavigationStrategy` / `NavigationRule` 类型与文档设计稿；不导出占位函数，不实现规则表。
 - `<a>` 劫持默认关闭，只能经 `attachLinkHijack` 显式开启。
 - 插件返回 `false` 与 `ctx.prevent()` 是静默停止；抛 `PreventError` 才走 `onError`，两者不得混用。
-- 测试只放 `tests/`；环境 `jsdom`；涉及 `window.history / sessionStorage` 的用例需自清理。
+- 测试只放 `tests/`；Vitest Browser Mode（Playwright Chromium）；`history.*` / `window.open` / `location.*` 必须 spy 并 mock 实现，涉及 `sessionStorage` 的用例需自清理。
 - 中文是唯一源；README 手写，不接入 `uilo-docs`。

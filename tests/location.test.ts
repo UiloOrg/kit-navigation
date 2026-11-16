@@ -12,8 +12,8 @@ const createTestRouter = (): Router =>
   createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/apps', component: { template: '<div />' } },
-      { path: '/im/:id', name: 'im', component: { template: '<div />' } },
+      { path: '/apps', component: { render: () => null } },
+      { path: '/im/:id', name: 'im', component: { render: () => null } },
     ],
   });
 
@@ -90,7 +90,7 @@ describe('push / replace / history 方法', () => {
   });
 
   it('go / back / forward 默认走 history.go', () => {
-    const goSpy = vi.spyOn(window.history, 'go');
+    const goSpy = vi.spyOn(window.history, 'go').mockImplementation(() => undefined);
     const location = createLocation();
     location.go(2);
     location.back();
@@ -181,13 +181,15 @@ describe('插件管道与错误处理', () => {
 
 describe('节流', () => {
   it('默认 300ms 内第二次调用被忽略', async () => {
-    vi.useFakeTimers();
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(1_000);
     const { location, pushSpy } = createTestSetup();
     await location.push('/apps');
+    now.mockReturnValue(1_200);
     await location.push('/apps?tab=1');
-    vi.advanceTimersByTime(301);
+    now.mockReturnValue(1_400);
     await location.push('/apps?tab=2');
-    vi.useRealTimers();
+    now.mockRestore();
     expect(pushSpy.mock.calls).toHaveLength(2);
   });
 
@@ -213,7 +215,7 @@ describe('策略扩展', () => {
 
   it('target=_blank 走 window.open', async () => {
     const { location } = createTestSetup();
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
     await location.push('https://other.example.com/x', {
       throttle: false,
       keepState: true,
@@ -243,7 +245,7 @@ describe('pushState / replaceState', () => {
   });
 
   it('同一 URL 重复 pushState 跳过', () => {
-    const pushStateSpy = vi.spyOn(window.history, 'pushState');
+    const pushStateSpy = vi.spyOn(window.history, 'pushState').mockImplementation(() => undefined);
     const location = createLocation();
     location.pushState('/overlay-a');
     location.pushState('/overlay-a');
@@ -260,8 +262,12 @@ describe('pushState / replaceState', () => {
   });
 
   it('replaceState 不写 sessionStorage', () => {
+    const replaceStateSpy = vi
+      .spyOn(window.history, 'replaceState')
+      .mockImplementation(() => undefined);
     const location = createLocation();
     location.replaceState('/overlay-c');
     expect(window.sessionStorage.getItem('__uilo_history')).toBeNull();
+    replaceStateSpy.mockRestore();
   });
 });
