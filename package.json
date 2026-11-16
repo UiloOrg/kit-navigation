@@ -1,0 +1,66 @@
+{
+  "name": "@uilo/location",
+  "version": "0.1.0",
+  "description": "Uilo 导航核心：统一 push/replace、插件管道、跳转策略与透传参数",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "prepare": "simple-git-hooks",
+    "test:coverage": "vitest run --coverage --coverage.reportsDirectory=coverage --coverage.reporter=json-summary --coverage.reporter=text",
+    "format:check": "prettier --check .",
+    "ci": "uilo-ci",
+    "test:rules": "uilo-rules check"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@uilo/cli-config": "^0.1.0",
+    "@uilo/cli-rules": "^0.1.0",
+    "@uilo/lint-config": "^0.1.0",
+    "@vitest/coverage-v8": "^2.1.8",
+    "eslint": "^9.17.0",
+    "jsdom": "^25.0.1",
+    "lint-staged": "^15.2.11",
+    "prettier": "^3.4.2",
+    "simple-git-hooks": "^2.11.1",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "pnpm exec lint-staged"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "prettier": "@uilo/lint-config/prettier",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/UiloOrg/location.git"
+  },
+  "publishConfig": {
+    "registry": "http://localhost:4873",
+    "access": "restricted"
+  }
+}

@@ -1,0 +1,59 @@
+# @uilo/location — 导航核心
+
+统一 Vue 3 应用的导航入口：`push / replace / go / back / forward`、插件管道、跳转策略分流与透传参数。基于 `vue-router@4`，重写自 `wanwu-base-vue` 的 `w-location` 与 `location-plugin-through-params`；`location-replace`（四端跳转）方案保留、暂不实现，只保留策略扩展点。
+
+## 安装
+
+```sh
+pnpm add @uilo/location vue-router
+```
+
+## 快速上手
+
+```ts
+import { createApp } from 'vue';
+import { createRouter } from 'vue-router';
+import { createLocation, provideLocation, createThroughParamsPlugin } from '@uilo/location';
+
+const app = createApp(App);
+const router = createRouter({ history: createWebHistory(), routes });
+const location = createLocation({
+  router,
+  plugins: [createThroughParamsPlugin()],
+  // Electron / 桌面壳：外部链接交给 shell
+  openExternal: (url) => window.uiloBridge?.openExternal(url),
+});
+
+provideLocation(app, location); // 组件内 useLocation()；旧写法 this.$location 同样可用
+```
+
+## API
+
+| 能力 | 说明 |
+| --- | --- |
+| `createLocation(options)` | 创建实例；`router`、`throttle`（默认 300ms）、`timeKey`、`historyKey`、`whiteOriginReg`、`catBaseReg`、`openExternal`、`strategies`、`plugins` |
+| `push(to, options?)` / `replace(to, options?)` | 节流导航；`options.throttle: false` 关闭、`keepState` 跳过时间戳 |
+| `go / back / forward` | 有 `router` 走 router，否则走 `history` |
+| `pushState(url, state?)` / `replaceState(url)` | `pushState` 按 `historyKey` 去重，浏览器返回时清理 |
+| `resolve(to)` | 字符串/对象 → `{ path, query, hash, name, params, origin, base }` |
+| `use(plugin)` / `beforeNavigate(fn)` / `onError(fn)` | 均返回解绑函数；`offBeforeNavigate` 可按引用解绑 |
+| `setConfig(partial)` | 运行时改配置（含整体替换 `strategies`） |
+
+插件签名：`(to, from, ctx) => ResolvedLocation | false | Promise<...>`；`ctx.prevent(reason, { throw })` 阻止导航，`ctx.event` 为本次导航的迷你事件总线。
+
+策略：默认 `[routerStrategy, externalStrategy]`，第一个 `match` 命中者执行；`externalStrategy` 的外链由 `openExternal` 打开（注入 Electron `shell.openExternal` 或 bridge），未注入走原生 `location.href / location.replace`，`options.target === '_blank'` 走 `window.open`。
+
+`<a>` 点击劫持默认关闭；需要时 `attachLinkHijack(location)` 显式开启，带 `ignore-hijack` 属性的链接豁免。
+
+## 透传参数
+
+`createThroughParamsPlugin()` 在跳转时把来源页白名单参数（`token`、`inviteCode`、`__env`、`shareUserId` 等）带入目标页；`getThroughParams / addThroughParams / removeThroughParams` 维护白名单，`getRouteQuery / getRouteLocation` 单独取用。
+
+## location-replace（预留）
+
+四端跳转（App/小程序/H5 互转、callapp）方案保留、暂不实现：包内只导出 `NavigationStrategy`、`NavigationRule` 类型；将来由平台包注入策略与规则表，不改核心。
+
+## 命令
+
+- `pnpm build` / `typecheck` / `test` / `lint` / `format:check`
+- 全量门禁：`pnpm ci`；规则校验：`pnpm test:rules`
