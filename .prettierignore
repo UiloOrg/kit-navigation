@@ -5,3 +5,6 @@ coverage
 pnpm-lock.yaml
 docs/agents
 tests/artifacts
+**/docs/agents
+**/docs/agents.local
+**/tests/artifacts
