@@ -50,7 +50,9 @@ const createEventBus = (): NavigationEventBus => {
 };
 
 const clone = (value: ResolvedLocation): ResolvedLocation =>
-  typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value));
+  typeof structuredClone === 'function'
+    ? structuredClone(value)
+    : JSON.parse(JSON.stringify(value));
 
 export interface CreateLocationOptions extends Partial<LocationConfig> {
   /** 初始插件，等价于 `createLocation().use(plugin)`。 */
@@ -133,7 +135,11 @@ const createNavigator = (
   beforeNavigateHooks: Set<BeforeNavigateHook>,
   errorHandlers: Set<(error: unknown) => void>,
 ): {
-  invoke: (method: 'push' | 'replace', to: LocationLike, options?: NavigateOptions) => Promise<boolean>;
+  invoke: (
+    method: 'push' | 'replace',
+    to: LocationLike,
+    options?: NavigateOptions,
+  ) => Promise<boolean>;
 } => {
   let lastInvokeAt = 0;
 

@@ -12,11 +12,7 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 
 const isExternal = (path: string): boolean => EXTERNAL_URL_REG.test(path);
 
-const appendQueryValue = (
-  result: Record<string, unknown>,
-  key: string,
-  value: string,
-): void => {
+const appendQueryValue = (result: Record<string, unknown>, key: string, value: string): void => {
   const existing = result[key];
   if (existing === undefined) {
     result[key] = value;
@@ -37,11 +33,7 @@ const splitQuery = (search: string): Record<string, unknown> => {
   return result;
 };
 
-const appendParam = (
-  params: URLSearchParams,
-  key: string,
-  value: unknown,
-): void => {
+const appendParam = (params: URLSearchParams, key: string, value: unknown): void => {
   if (value === undefined || value === null) return;
   if (Array.isArray(value)) {
     for (const item of value) {
@@ -87,10 +79,7 @@ const normalizeExternal = (
   }
 };
 
-const resolveFromString = (
-  input: string,
-  config: LocationConfig,
-): ResolvedLocation => {
+const resolveFromString = (input: string, config: LocationConfig): ResolvedLocation => {
   const url = new URL(input, window.location.href);
   const result: ResolvedLocation = {
     path: url.pathname,

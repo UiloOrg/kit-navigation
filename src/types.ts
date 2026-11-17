@@ -92,7 +92,11 @@ export interface NavigationStrategy {
  */
 export interface NavigationRule {
   match: (to: ResolvedLocation, from: ResolvedLocation, ctx: NavigationContext) => boolean;
-  rewrite?: (to: ResolvedLocation, from: ResolvedLocation, ctx: NavigationContext) => ResolvedLocation;
+  rewrite?: (
+    to: ResolvedLocation,
+    from: ResolvedLocation,
+    ctx: NavigationContext,
+  ) => ResolvedLocation;
   prevent?: PreventReason;
 }
 

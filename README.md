@@ -36,17 +36,17 @@ provideLocation(app, location); // 组件内 useLocation()；旧写法 this.$loc
 
 ## API
 
-| 能力 | 说明 |
-| --- | --- |
-| `createLocation(options)` | 创建实例；`base`、`throttle`（默认 300ms）、`timeKey`、`historyKey`、`whiteOriginReg`、`catBaseReg`、`openExternal`、`strategies`、`historyDriver`、`plugins` |
-| `createRouterStrategy({ router, base? })` | 路由策略；vue-router 实例天然满足 `RouterLike`（duck-type，不 import 其类型） |
-| `createExternalStrategy({ openExternal? })` | 外部跳转兜底策略，须放策略数组最后 |
-| `push(to, options?)` / `replace(to, options?)` | 节流导航；`options.throttle: false` 关闭、`keepState` 跳过时间戳 |
-| `go / back / forward` | 默认走 `history.go`；`historyDriver` 可注入 router 等执行端 |
-| `pushState(url, state?)` / `replaceState(url)` | `pushState` 按 `historyKey` 去重，浏览器返回时清理 |
-| `resolve(to)` | 字符串/对象 → `{ path, query, hash, name, params, origin, base }` |
-| `use(plugin)` / `beforeNavigate(fn)` / `onError(fn)` | 均返回解绑函数；`offBeforeNavigate` 可按引用解绑 |
-| `setConfig(partial)` | 运行时改配置（含整体替换 `strategies`） |
+| 能力                                                 | 说明                                                                                                                                                          |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createLocation(options)`                            | 创建实例；`base`、`throttle`（默认 300ms）、`timeKey`、`historyKey`、`whiteOriginReg`、`catBaseReg`、`openExternal`、`strategies`、`historyDriver`、`plugins` |
+| `createRouterStrategy({ router, base? })`            | 路由策略；vue-router 实例天然满足 `RouterLike`（duck-type，不 import 其类型）                                                                                 |
+| `createExternalStrategy({ openExternal? })`          | 外部跳转兜底策略，须放策略数组最后                                                                                                                            |
+| `push(to, options?)` / `replace(to, options?)`       | 节流导航；`options.throttle: false` 关闭、`keepState` 跳过时间戳                                                                                              |
+| `go / back / forward`                                | 默认走 `history.go`；`historyDriver` 可注入 router 等执行端                                                                                                   |
+| `pushState(url, state?)` / `replaceState(url)`       | `pushState` 按 `historyKey` 去重，浏览器返回时清理                                                                                                            |
+| `resolve(to)`                                        | 字符串/对象 → `{ path, query, hash, name, params, origin, base }`                                                                                             |
+| `use(plugin)` / `beforeNavigate(fn)` / `onError(fn)` | 均返回解绑函数；`offBeforeNavigate` 可按引用解绑                                                                                                              |
+| `setConfig(partial)`                                 | 运行时改配置（含整体替换 `strategies`）                                                                                                                       |
 
 插件签名：`(to, from, ctx) => ResolvedLocation | false | Promise<...>`；`ctx.prevent(reason, { throw })` 阻止导航，`ctx.event` 为本次导航的迷你事件总线。
 

@@ -1,8 +1,4 @@
-export {
-  createLocation,
-  PreventError,
-  type CreateLocationOptions,
-} from './location';
+export { createLocation, PreventError, type CreateLocationOptions } from './location';
 export {
   resolveLocation,
   serializeLocation,

@@ -47,7 +47,9 @@ export interface ExternalStrategyOptions {
  * 外部链接兜底策略：必须放在策略数组最后。
  * `options.target === '_blank'` 时用 `window.open`。
  */
-export const createExternalStrategy = (factoryOptions: ExternalStrategyOptions = {}): NavigationStrategy => ({
+export const createExternalStrategy = (
+  factoryOptions: ExternalStrategyOptions = {},
+): NavigationStrategy => ({
   name: 'external',
   match: () => true,
   navigate: (to, _from, ctx) => {
@@ -69,6 +71,6 @@ export const createExternalStrategy = (factoryOptions: ExternalStrategyOptions =
   },
 });
 
-export const defaultStrategies = (factoryOptions?: ExternalStrategyOptions): NavigationStrategy[] => [
-  createExternalStrategy(factoryOptions),
-];
+export const defaultStrategies = (
+  factoryOptions?: ExternalStrategyOptions,
+): NavigationStrategy[] => [createExternalStrategy(factoryOptions)];

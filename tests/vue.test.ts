@@ -1,12 +1,7 @@
 import { createApp, defineComponent, h } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  createLocation,
-  createExternalStrategy,
-  provideLocation,
-  useLocation,
-} from '../src';
+import { createLocation, createExternalStrategy, provideLocation, useLocation } from '../src';
 
 const mountHost = (host: ReturnType<typeof defineComponent>) => {
   const app = createApp(host);
