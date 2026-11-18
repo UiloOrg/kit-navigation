@@ -1,4 +1,4 @@
-# @uilo/location — 导航核心
+# @uilo/kit-location — 导航核心
 
 统一 Vue 3 应用的导航入口：`push / replace / go / back / forward`、插件管道、跳转策略分流与透传参数。
 
@@ -7,7 +7,7 @@
 ## 安装
 
 ```sh
-pnpm add @uilo/location vue-router
+pnpm add @uilo/kit-location vue-router
 ```
 
 ## 快速上手
@@ -15,7 +15,7 @@ pnpm add @uilo/location vue-router
 ```ts
 import { createApp } from 'vue';
 import { createRouter } from 'vue-router';
-import { createLocation, provideLocation, createThroughParamsPlugin } from '@uilo/location';
+import { createLocation, provideLocation, createThroughParamsPlugin } from '@uilo/kit-location';
 
 const app = createApp(App);
 const router = createRouter({ history: createWebHistory(), routes });

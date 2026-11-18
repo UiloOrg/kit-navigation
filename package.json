@@ -1,6 +1,6 @@
 {
-  "name": "@uilo/location",
-  "version": "0.1.0",
+  "name": "@uilo/kit-location",
+  "version": "0.1.1",
   "description": "Uilo 导航核心：统一 push/replace、插件管道、跳转策略与透传参数",
   "type": "module",
   "main": "./dist/index.js",
@@ -57,7 +57,7 @@
   "prettier": "@uilo/lint-config/prettier",
   "repository": {
     "type": "git",
-    "url": "https://github.com/UiloOrg/location.git"
+    "url": "https://github.com/UiloOrg/kit-location.git"
   },
   "publishConfig": {
     "registry": "http://localhost:4873",

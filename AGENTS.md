@@ -1,4 +1,4 @@
-# @uilo/location — 子项目规则
+# @uilo/kit-location — 子项目规则
 
 > 共用规则与加载顺序：`docs/agents/AGENTS.md`；本文件只写差异与强制项，不复制通用规则。
 
