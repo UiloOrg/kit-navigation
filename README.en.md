@@ -50,6 +50,7 @@ provideLocation(app, location); // useLocation() in components; this.$location s
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `createLocation(options)`                            | Creates an instance; `base`, `throttle` (300ms by default), `timeKey`, `historyKey`, `whiteOriginReg`, `catBaseReg`, `openExternal`, `strategies`, `historyDriver`, `plugins` |
 | `createRouterStrategy({ router, base? })`            | Router strategy; a vue-router instance already satisfies `RouterLike` (duck-typed)                                                                                            |
+| `createNativeStrategy({ window? })`                  | Native strategy (default): same-origin targets use `location.assign/replace` without the timestamp param; `_blank` uses `openExternal` or `window.open`                       |
 | `createExternalStrategy({ openExternal? })`          | Fallback strategy for external links; must be last in the strategy list                                                                                                       |
 | `push(to, options?)` / `replace(to, options?)`       | Throttled navigation; `options.throttle: false` disables it, `keepState` skips the timestamp                                                                                  |
 | `openExternal(url, target?)`                         | Opens an external link: uses the instance `openExternal` config first, otherwise `window.open` for `_blank` and `location.assign` for the rest                                |
@@ -61,7 +62,7 @@ provideLocation(app, location); // useLocation() in components; this.$location s
 
 Plugin signature: `(to, from, ctx) => ResolvedLocation | false | Promise<...>`; `ctx.prevent(reason, { throw })` blocks navigation and `ctx.event` is a mini event bus for the current navigation.
 
-Strategies: default `[routerStrategy, externalStrategy]`, the first `match` wins; external links are opened by `openExternal` (inject Electron `shell.openExternal` or a bridge), otherwise native `location.href / location.replace` is used, and `options.target === '_blank'` goes through `window.open`.
+Strategies: default `[nativeStrategy, externalStrategy]`, the first `match` wins; **without a router the same-origin target falls back to native browser navigation (equivalent to `<a href>` / `location.assign`)** and does not depend on vue-router. External links are opened by `openExternal` (inject Electron `shell.openExternal` or a bridge), otherwise native navigation is used, and `options.target === '_blank'` goes through `window.open`.
 
 `<a>` hijacking is off by default; enable it with `attachLinkHijack(location)`, and links carrying the `ignore-hijack` attribute are exempt.
 

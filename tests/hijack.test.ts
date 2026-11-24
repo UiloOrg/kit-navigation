@@ -12,7 +12,7 @@ describe('attachLinkHijack', () => {
       '<a href="/apps" onclick="event.preventDefault()">内部</a><a href="https://other.example.com/x">外部</a>',
     );
     const location = createLocation({ throttle: false, openExternal: () => undefined });
-    const pushSpy = vi.spyOn(location, 'push');
+    const pushSpy = vi.spyOn(location, 'push').mockResolvedValue(true);
     const detach = attachLinkHijack(location);
     document.querySelector('a')?.click();
     await Promise.resolve();

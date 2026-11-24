@@ -9,8 +9,10 @@ export {
 export {
   createRouterStrategy,
   createExternalStrategy,
+  createNativeStrategy,
   defaultStrategies,
   type ExternalStrategyOptions,
+  type NativeStrategyOptions,
   type RouterStrategyOptions,
 } from './strategies';
 export { attachLinkHijack, type LinkHijackOptions } from './hijack';

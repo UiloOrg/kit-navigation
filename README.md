@@ -50,6 +50,7 @@ provideLocation(app, location); // 组件内 useLocation()；旧写法 this.$loc
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `createLocation(options)`                            | 创建实例；`base`、`throttle`（默认 300ms）、`timeKey`、`historyKey`、`whiteOriginReg`、`catBaseReg`、`openExternal`、`strategies`、`historyDriver`、`plugins` |
 | `createRouterStrategy({ router, base? })`            | 路由策略；vue-router 实例天然满足 `RouterLike`（duck-type，不 import 其类型）                                                                                 |
+| `createNativeStrategy({ window? })`                  | 原生跳转策略（默认）；同源目标走 `location.assign/replace`，去掉时间戳参数，`_blank` 走 `openExternal` 或 `window.open`                                       |
 | `createExternalStrategy({ openExternal? })`          | 外部跳转兜底策略，须放策略数组最后                                                                                                                            |
 | `push(to, options?)` / `replace(to, options?)`       | 节流导航；`options.throttle: false` 关闭、`keepState` 跳过时间戳                                                                                              |
 | `openExternal(url, target?)`                         | 打开外部链接：优先实例 `openExternal` 配置，未配置时 `_blank` 用 `window.open`、其余 `location.assign`                                                        |
@@ -61,7 +62,7 @@ provideLocation(app, location); // 组件内 useLocation()；旧写法 this.$loc
 
 插件签名：`(to, from, ctx) => ResolvedLocation | false | Promise<...>`；`ctx.prevent(reason, { throw })` 阻止导航，`ctx.event` 为本次导航的迷你事件总线。
 
-策略：默认 `[routerStrategy, externalStrategy]`，第一个 `match` 命中者执行；`externalStrategy` 的外链由 `openExternal` 打开（注入 Electron `shell.openExternal` 或 bridge），未注入走原生 `location.href / location.replace`，`options.target === '_blank'` 走 `window.open`。
+策略：默认 `[nativeStrategy, externalStrategy]`，第一个 `match` 命中者执行；**未注入 router 时同源目标就是浏览器原生跳转（等价 `<a href>` / `location.assign`）**，不依赖 vue-router。外链由 `openExternal` 打开（注入 Electron `shell.openExternal` 或 bridge），未注入走原生跳转，`options.target === '_blank'` 走 `window.open`。
 
 `<a>` 点击劫持默认关闭；需要时 `attachLinkHijack(location)` 显式开启，带 `ignore-hijack` 属性的链接豁免。
 

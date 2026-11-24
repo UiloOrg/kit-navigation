@@ -5,6 +5,8 @@ import {
   createLocation,
   createRouterStrategy,
   createExternalStrategy,
+  createNativeStrategy,
+  defaultStrategies,
   type Location,
 } from '../src';
 
@@ -300,5 +302,82 @@ describe('pushState / replaceState', () => {
     location.replaceState('/overlay-c');
     expect(window.sessionStorage.getItem('__uilo_history')).toBeNull();
     replaceStateSpy.mockRestore();
+  });
+});
+
+describe('默认策略（原生兜底）', () => {
+  it('默认策略顺序为 native + external', () => {
+    expect(defaultStrategies().map((strategy) => strategy.name)).toEqual(['native', 'external']);
+  });
+
+  it('同源目标命中 native，跨域交给 external', () => {
+    const native = createNativeStrategy();
+    expect(native.match({ origin: window.location.origin }, {}, undefined as never)).toBe(true);
+    expect(native.match({ origin: 'https://other.example.com' }, {}, undefined as never)).toBe(
+      false,
+    );
+  });
+
+  it('原生跳转使用 assign，并去掉注入的时间戳参数', async () => {
+    const assign = vi.fn();
+    const fakeWindow = {
+      location: { assign, replace: vi.fn() },
+      open: vi.fn(),
+    } as unknown as Window;
+    const location = createLocation({
+      base: '',
+      throttle: false,
+      strategies: [createNativeStrategy({ window: fakeWindow })],
+    });
+
+    await location.push('/apps?tab=list');
+
+    const url = new URL(assign.mock.calls[0]?.[0] as string);
+    expect(url.pathname).toBe('/apps');
+    expect(url.searchParams.get('tab')).toBe('list');
+    expect(url.searchParams.has('__uilo_t')).toBe(false);
+  });
+
+  it('replace 使用 location.replace', async () => {
+    const replace = vi.fn();
+    const fakeWindow = {
+      location: { assign: vi.fn(), replace },
+      open: vi.fn(),
+    } as unknown as Window;
+    const location = createLocation({
+      base: '',
+      throttle: false,
+      strategies: [createNativeStrategy({ window: fakeWindow })],
+    });
+
+    await location.replace('/apps');
+
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('_blank 优先注入的 openExternal，未注入时用 window.open', async () => {
+    const open = vi.fn();
+    const fakeWindow = {
+      location: { assign: vi.fn(), replace: vi.fn() },
+      open,
+    } as unknown as Window;
+
+    const plain = createLocation({
+      base: '',
+      throttle: false,
+      strategies: [createNativeStrategy({ window: fakeWindow })],
+    });
+    await plain.push('/apps', { target: '_blank' });
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('/apps'), '_blank', 'noopener');
+
+    const openExternal = vi.fn();
+    const delegated = createLocation({
+      base: '',
+      throttle: false,
+      openExternal,
+      strategies: [createNativeStrategy({ window: fakeWindow })],
+    });
+    await delegated.push('/apps', { target: '_blank' });
+    expect(openExternal).toHaveBeenCalledWith(expect.stringContaining('/apps'), '_blank');
   });
 });
