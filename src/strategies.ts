@@ -21,10 +21,24 @@ export interface RouterStrategyOptions {
  * 把内部目标交给路由执行端（vue-router 等）。
  * 需要显式组装：`strategies: [createRouterStrategy({ router }), createExternalStrategy()]`。
  */
+const routeTarget = (to: Record<string, unknown>) => ({
+  ...(to.name !== undefined ? { name: to.name, params: to.params } : { path: to.path }),
+  query: to.query,
+  hash:
+    typeof to.hash === 'string' && to.hash && !to.hash.startsWith('#') ? `#${to.hash}` : to.hash,
+});
+
 export const createRouterStrategy = (options: RouterStrategyOptions): NavigationStrategy => {
   const base = options.base ?? options.router.options?.history?.base ?? '';
   return {
     name: 'router',
+    href: (to) =>
+      options.router.resolve?.(routeTarget(to as Record<string, unknown>)).href ?? undefined,
+    current: () => {
+      const route = options.router.currentRoute?.value;
+      if (!route) return undefined;
+      return { path: route.path, query: route.query ?? {}, hash: route.hash };
+    },
     match: (to) => {
       if (to.name !== undefined && to.path === undefined) return true;
       const currentOrigin = window.location.origin;
@@ -36,6 +50,30 @@ export const createRouterStrategy = (options: RouterStrategyOptions): Navigation
       await options.router[method](pickRoute(to as Record<string, unknown>));
     },
   };
+};
+
+export interface OpenUrlOptions {
+  config: NavigationContext['config'];
+  /** 策略工厂兜底的打开器；实例配置优先。 */
+  fallback?: (url: string, target?: '_self' | '_blank') => void | Promise<void>;
+  /** 测试替换用；缺省全局 window。 */
+  window?: Window;
+}
+
+/** 统一外部/新窗口打开：实例配置优先，其次策略工厂配置，最后原生兜底。 */
+export const openUrl = (
+  url: string,
+  target: '_self' | '_blank',
+  options: OpenUrlOptions,
+): void | Promise<void> => {
+  const currentWindow = options.window ?? window;
+  const openExternal = options.config.openExternal ?? options.fallback;
+  if (openExternal) return openExternal(url, target);
+  if (target === '_blank') {
+    currentWindow.open(url, '_blank', 'noopener');
+    return;
+  }
+  currentWindow.location.assign(url);
 };
 
 export interface NativeStrategyOptions {
@@ -64,11 +102,7 @@ export const createNativeStrategy = (
     const url = nativeUrl(to, ctx);
     const currentWindow = factoryOptions.window ?? window;
     if (target === '_blank') {
-      if (ctx.config.openExternal) {
-        void ctx.config.openExternal(url, '_blank');
-        return;
-      }
-      currentWindow.open(url, '_blank', 'noopener');
+      void openUrl(url, '_blank', { config: ctx.config, window: currentWindow });
       return;
     }
     if (ctx.method === 'replace') {
@@ -97,12 +131,8 @@ export const createExternalStrategy = (
     const url = serializeLocation(to);
     const target = ctx.options.target === '_blank' ? '_blank' : '_self';
     const openExternal = ctx.config.openExternal ?? factoryOptions.openExternal;
-    if (openExternal) {
-      void openExternal(url, target);
-      return;
-    }
-    if (target === '_blank') {
-      window.open(url, '_blank', 'noopener');
+    if (openExternal || target === '_blank') {
+      void openUrl(url, target, { config: ctx.config, fallback: factoryOptions.openExternal });
       return;
     }
     if (ctx.method === 'replace') {

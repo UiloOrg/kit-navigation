@@ -36,6 +36,12 @@ export interface NavigateOptions {
   [key: string]: unknown;
 }
 
+/** 激活态判定选项。 */
+export interface LocationMatchOptions {
+  /** 只认完全一致。 */
+  exact?: boolean;
+}
+
 /** 阻止跳转的原因描述。 */
 export interface PreventReason {
   /** 错误码，供上报或 UI 判定。 */
@@ -84,6 +90,10 @@ export interface NavigationStrategy {
     from: ResolvedLocation,
     ctx: NavigationContext,
   ) => void | Promise<void>;
+  /** 渲染用地址；缺省回退到序列化后的相对地址。 */
+  href?: (to: ResolvedLocation) => string | undefined;
+  /** 当前地址；缺省回退到 `window.location`。 */
+  current?: () => ResolvedLocation | undefined;
 }
 
 /**
@@ -108,6 +118,10 @@ export interface RouterLike {
   push: (to: unknown) => unknown;
   replace: (to: unknown) => unknown;
   go: (delta: number) => unknown;
+  /** 解析目标为可渲染地址；缺省时该策略不提供 `href`。 */
+  resolve?: (to: unknown) => { href?: string };
+  /** 当前路由；供激活态读取。 */
+  currentRoute?: { value?: { path?: string; query?: Record<string, unknown>; hash?: string } };
   options?: { history?: { base?: string } };
 }
 
@@ -143,6 +157,14 @@ export interface Location {
   push: (to: LocationLike, options?: NavigateOptions) => Promise<boolean>;
   /** 打开外部链接：优先用实例配置的 `openExternal`，未配置时 `_blank` 走 window.open，其余走 location.assign。 */
   openExternal: (url: string, target?: '_self' | '_blank') => void | Promise<void>;
+  /** 解析目标为可渲染地址（含 router base / 命名路由）。 */
+  href: (to: LocationLike) => string;
+  /** 当前地址；激活态与调试使用。 */
+  current: () => ResolvedLocation;
+  /** 判断目标是否命中当前地址；`exact` 时要求完全一致。 */
+  isActive: (to: LocationLike, options?: LocationMatchOptions) => boolean;
+  /** 订阅地址变化（导航成功与浏览器前进/后退）；返回解绑函数。 */
+  onChange: (handler: () => void) => () => void;
   replace: (to: LocationLike, options?: NavigateOptions) => Promise<boolean>;
   go: (delta: number) => void;
   back: () => void;

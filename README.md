@@ -57,6 +57,10 @@ provideLocation(app, location); // 组件内 useLocation()；旧写法 this.$loc
 | `go / back / forward`                                | 默认走 `history.go`；`historyDriver` 可注入 router 等执行端                                                                                                   |
 | `pushState(url, state?)` / `replaceState(url)`       | `pushState` 按 `historyKey` 去重，浏览器返回时清理                                                                                                            |
 | `resolve(to)`                                        | 字符串/对象 → `{ path, query, hash, name, params, origin, base }`                                                                                             |
+| `href(to)`                                           | 解析可渲染地址：router 策略走 `router.resolve`（含 base、命名路由），否则相对序列化                                                                           |
+| `current()`                                          | 当前地址：router 策略取 `currentRoute`，否则 `window.location`                                                                                                |
+| `isActive(to, { exact? })`                           | 激活态：按路径段前缀匹配，根路径只认精确；`exact` 要求完全一致                                                                                                |
+| `onChange(handler)`                                  | 订阅地址变化（导航成功与 popstate）；返回解绑函数                                                                                                             |
 | `use(plugin)` / `beforeNavigate(fn)` / `onError(fn)` | 均返回解绑函数；`offBeforeNavigate` 可按引用解绑                                                                                                              |
 | `setConfig(partial)`                                 | 运行时改配置（含整体替换 `strategies`）                                                                                                                       |
 

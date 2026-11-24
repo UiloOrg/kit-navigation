@@ -1,5 +1,10 @@
-import { resolveLocation, DEFAULT_TIME_KEY, DEFAULT_HISTORY_KEY } from './resolve';
-import { defaultStrategies } from './strategies';
+import {
+  resolveLocation,
+  serializeLocation,
+  DEFAULT_TIME_KEY,
+  DEFAULT_HISTORY_KEY,
+} from './resolve';
+import { defaultStrategies, openUrl } from './strategies';
 
 import type {
   Location,
@@ -129,11 +134,16 @@ const registerPopstateCleanup = (historyKey: string, url: string, state: unknown
   window.sessionStorage.setItem(historyKey, url);
 };
 
+interface NavigatorDeps {
+  config: LocationConfig;
+  plugins: NavigationPlugin[];
+  beforeNavigateHooks: Set<BeforeNavigateHook>;
+  errorHandlers: Set<(error: unknown) => void>;
+  onNavigated: () => void;
+}
+
 const createNavigator = (
-  config: LocationConfig,
-  pluginList: NavigationPlugin[],
-  beforeNavigateHooks: Set<BeforeNavigateHook>,
-  errorHandlers: Set<(error: unknown) => void>,
+  deps: NavigatorDeps,
 ): {
   invoke: (
     method: 'push' | 'replace',
@@ -144,7 +154,7 @@ const createNavigator = (
   let lastInvokeAt = 0;
 
   const emitError = (error: unknown): void => {
-    for (const handler of errorHandlers) handler(error);
+    for (const handler of deps.errorHandlers) handler(error);
   };
 
   const navigate = async (
@@ -153,14 +163,21 @@ const createNavigator = (
     navigateOptions: NavigateOptions = {},
   ): Promise<boolean> => {
     const state: NavigatorState = { method, navigateOptions };
-    const to = resolveLocation(input, config, { keepState: navigateOptions.keepState });
-    const from = resolveLocation(window.location.href, config, { keepState: true });
-    const ctx = createContext(state, config, createEventBus());
+    const to = resolveLocation(input, deps.config, { keepState: navigateOptions.keepState });
+    const from = resolveLocation(window.location.href, deps.config, { keepState: true });
+    const ctx = createContext(state, deps.config, createEventBus());
     try {
-      const resolved = await runPlugins(to, from, { config, pluginList }, ctx);
+      const resolved = await runPlugins(
+        to,
+        from,
+        { config: deps.config, pluginList: deps.plugins },
+        ctx,
+      );
       if (resolved === null) return false;
-      for (const hook of beforeNavigateHooks) hook(clone(resolved), clone(from));
-      return await runStrategies(resolved, from, ctx);
+      for (const hook of deps.beforeNavigateHooks) hook(clone(resolved), clone(from));
+      const navigated = await runStrategies(resolved, from, ctx);
+      if (navigated) deps.onNavigated();
+      return navigated;
     } catch (error) {
       if (error instanceof PreventError) {
         emitError(error);
@@ -175,7 +192,7 @@ const createNavigator = (
     input: LocationLike,
     navigateOptions?: NavigateOptions,
   ): Promise<boolean> => {
-    const throttle = navigateOptions?.throttle ?? config.throttle ?? 300;
+    const throttle = navigateOptions?.throttle ?? deps.config.throttle ?? 300;
     const now = Date.now();
     if (throttle !== false && now - lastInvokeAt < throttle) return Promise.resolve(false);
     lastInvokeAt = now;
@@ -184,6 +201,68 @@ const createNavigator = (
 
   return { invoke };
 };
+
+const createChangeChannel = (): { notify: () => void; onChange: Location['onChange'] } => {
+  const handlers = new Set<() => void>();
+  const notify = (): void => {
+    for (const handler of handlers) handler();
+  };
+  const onPopstate = (): void => notify();
+  const onChange: Location['onChange'] = (handler) => {
+    handlers.add(handler);
+    if (handlers.size === 1) window.addEventListener('popstate', onPopstate);
+    return () => {
+      handlers.delete(handler);
+      if (handlers.size === 0) window.removeEventListener('popstate', onPopstate);
+    };
+  };
+  return { notify, onChange };
+};
+
+const createAddressApi = (
+  config: LocationConfig,
+): Pick<Location, 'href' | 'current' | 'isActive'> => {
+  const current: Location['current'] = () => {
+    for (const strategy of config.strategies ?? []) {
+      const value = strategy.current?.();
+      if (value) return value;
+    }
+    return resolveLocation(window.location.href, config, { keepState: true });
+  };
+  const href: Location['href'] = (to) => {
+    const resolved = resolveLocation(to, config, { keepState: true });
+    for (const strategy of config.strategies ?? []) {
+      const value = strategy.href?.(resolved);
+      if (value !== undefined) return value;
+    }
+    return serializeLocation({ ...resolved, origin: undefined });
+  };
+  const isActive: Location['isActive'] = (to, matchOptions = {}) => {
+    const target = resolveLocation(to, config, { keepState: true }).path;
+    if (!target) return false;
+    const currentPath = current().path ?? '';
+    if (matchOptions.exact) return currentPath === target;
+    if (target === '/') return currentPath === target;
+    return currentPath === target || currentPath.startsWith(`${target}/`);
+  };
+  return { href, current, isActive };
+};
+
+const createHistoryApi = (
+  config: LocationConfig,
+): Pick<Location, 'go' | 'pushState' | 'replaceState'> => ({
+  go: (delta) => {
+    (config.historyDriver ?? window.history).go(delta);
+  },
+  pushState: (url, state) => {
+    const historyKey = config.historyKey ?? DEFAULT_HISTORY_KEY;
+    if (window.sessionStorage.getItem(historyKey) === url) return;
+    registerPopstateCleanup(historyKey, url, state);
+  },
+  replaceState: (url) => {
+    window.history.replaceState(window.history.state, '', url);
+  },
+});
 
 export const createLocation = (options: CreateLocationOptions = {}): Location => {
   const config: LocationConfig = {
@@ -197,43 +276,30 @@ export const createLocation = (options: CreateLocationOptions = {}): Location =>
   const pluginList: NavigationPlugin[] = options.plugins ? [...options.plugins] : [];
   const beforeNavigateHooks = new Set<BeforeNavigateHook>();
   const errorHandlers = new Set<(error: unknown) => void>();
-  const { invoke } = createNavigator(config, pluginList, beforeNavigateHooks, errorHandlers);
+  const change = createChangeChannel();
 
-  const openExternal = (
-    url: string,
-    target: '_self' | '_blank' = '_self',
-  ): void | Promise<void> => {
-    if (config.openExternal) return config.openExternal(url, target);
-    if (target === '_blank') {
-      window.open(url, '_blank', 'noopener');
-      return;
-    }
-    window.location.assign(url);
-  };
+  const { invoke } = createNavigator({
+    config,
+    plugins: pluginList,
+    beforeNavigateHooks,
+    errorHandlers,
+    onNavigated: change.notify,
+  });
 
-  const historyApi = {
-    go: (delta: number) => {
-      (config.historyDriver ?? window.history).go(delta);
-    },
-    pushState: (url: string, state: unknown) => {
-      const historyKey = config.historyKey ?? DEFAULT_HISTORY_KEY;
-      if (window.sessionStorage.getItem(historyKey) === url) return;
-      registerPopstateCleanup(historyKey, url, state);
-    },
-    replaceState: (url: string) => {
-      window.history.replaceState(window.history.state, '', url);
-    },
-  };
+  const address = createAddressApi(config);
+  const historyApi = createHistoryApi(config);
+  const openExternal: Location['openExternal'] = (url, target = '_self') =>
+    openUrl(url, target, { config });
 
   return {
+    ...address,
+    ...historyApi,
     openExternal,
+    onChange: change.onChange,
     push: (to, navigateOptions) => invoke('push', to, navigateOptions),
     replace: (to, navigateOptions) => invoke('replace', to, navigateOptions),
-    go: historyApi.go,
     back: () => historyApi.go(-1),
     forward: () => historyApi.go(1),
-    pushState: historyApi.pushState,
-    replaceState: historyApi.replaceState,
     resolve: (to, resolveOptions) => resolveLocation(to, config, resolveOptions),
     use: (plugin) => {
       pluginList.push(plugin);

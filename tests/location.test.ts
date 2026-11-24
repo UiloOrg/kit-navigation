@@ -381,3 +381,79 @@ describe('默认策略（原生兜底）', () => {
     expect(openExternal).toHaveBeenCalledWith(expect.stringContaining('/apps'), '_blank');
   });
 });
+
+describe('href / current / onChange', () => {
+  it('href 使用 router 策略解析路径与命名路由', () => {
+    const router = createTestRouter();
+    const location = createLocation({
+      base: '',
+      strategies: [createRouterStrategy({ router })],
+    });
+
+    expect(location.href({ path: '/apps', query: { tab: 'list' } })).toBe('/apps?tab=list');
+    expect(location.href({ name: 'im', params: { id: '7' } })).toBe('/im/7');
+  });
+
+  it('无 router 时 href 回退为相对地址且不带时间戳', () => {
+    const location = createLocation({ base: '' });
+    expect(location.href('/apps?tab=list')).toBe('/apps?tab=list');
+  });
+
+  it('current 优先返回 router 当前路由', async () => {
+    const router = createTestRouter();
+    const location = createLocation({
+      base: '',
+      strategies: [createRouterStrategy({ router })],
+    });
+
+    await router.push('/apps?tab=list');
+
+    expect(location.current().path).toBe('/apps');
+  });
+
+  it('导航成功后触发 onChange，解绑后不再触发', async () => {
+    const router = createTestRouter();
+    const location = createLocation({
+      throttle: false,
+      base: '',
+      strategies: [createRouterStrategy({ router })],
+    });
+    const handler = vi.fn();
+    const off = location.onChange(handler);
+
+    await location.push('/apps');
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    off();
+    handler.mockClear();
+    await location.push('/im/1');
+    expect(handler).not.toHaveBeenCalled();
+  });
+});
+
+describe('isActive', () => {
+  it('按路径段判断激活态，exact 要求完全一致', async () => {
+    const router = createTestRouter();
+    const location = createLocation({
+      base: '',
+      strategies: [createRouterStrategy({ router })],
+    });
+
+    await router.push('/apps/7');
+    expect(location.isActive('/apps')).toBe(true);
+    expect(location.isActive('/apps', { exact: true })).toBe(false);
+    expect(location.isActive('/apps/7', { exact: true })).toBe(true);
+    expect(location.isActive('/apps2')).toBe(false);
+  });
+
+  it('根路径只认精确命中', async () => {
+    const router = createTestRouter();
+    const location = createLocation({
+      base: '',
+      strategies: [createRouterStrategy({ router })],
+    });
+
+    await router.push('/apps');
+    expect(location.isActive('/')).toBe(false);
+  });
+});
