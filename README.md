@@ -1,5 +1,7 @@
 # @uilo/kit-location — 导航核心
 
+简体中文 | [English](https://github.com/UiloOrg/kit-location/blob/main/README.en.md)
+
 统一 Vue 3 应用的导航入口：`push / replace / go / back / forward`、插件管道、跳转策略分流与透传参数。
 
 **核心零 vue-router 依赖**：Location 是「目的地解析 + 插件管道 + 策略分流」的上层抽象，路由只是执行端之一。vue-router 通过 `createRouterStrategy({ router })` 显式接入，浏览器跳转走 `createExternalStrategy()`，桌面 deep link / App bridge / 小程序同样以策略注入。重写自 `wanwu-base-vue` 的 `w-location` 与 `location-plugin-through-params`；`location-replace`（四端跳转）方案保留、暂不实现，只保留策略扩展点。
