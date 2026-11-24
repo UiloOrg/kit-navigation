@@ -54,13 +54,14 @@ export const createExternalStrategy = (
   match: () => true,
   navigate: (to, _from, ctx) => {
     const url = serializeLocation(to);
-    if (ctx.options.target === '_blank') {
-      window.open(url, '_blank', 'noopener');
-      return;
-    }
+    const target = ctx.options.target === '_blank' ? '_blank' : '_self';
     const openExternal = ctx.config.openExternal ?? factoryOptions.openExternal;
     if (openExternal) {
-      void openExternal(url, '_self');
+      void openExternal(url, target);
+      return;
+    }
+    if (target === '_blank') {
+      window.open(url, '_blank', 'noopener');
       return;
     }
     if (ctx.method === 'replace') {

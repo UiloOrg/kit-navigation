@@ -213,8 +213,22 @@ describe('策略扩展', () => {
     expect(router.currentRoute.value.path).toBe('/');
   });
 
-  it('target=_blank 走 window.open', async () => {
-    const { location } = createTestSetup();
+  it('target=_blank 交给注入的 openExternal', async () => {
+    const { location, openExternal } = createTestSetup();
+    await location.push('https://other.example.com/x', {
+      throttle: false,
+      keepState: true,
+      target: '_blank',
+    });
+    expect(openExternal).toHaveBeenCalledWith(expect.stringContaining('/x'), '_blank');
+  });
+
+  it('target=_blank 未注入 openExternal 时走 window.open', async () => {
+    const location = createLocation({
+      base: '',
+      throttle: false,
+      strategies: [createExternalStrategy()],
+    });
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
     await location.push('https://other.example.com/x', {
       throttle: false,
@@ -222,6 +236,23 @@ describe('策略扩展', () => {
       target: '_blank',
     });
     expect(openSpy).toHaveBeenCalledWith(expect.stringContaining('/x'), '_blank', 'noopener');
+    openSpy.mockRestore();
+  });
+});
+
+describe('openExternal', () => {
+  it('优先使用实例配置的 openExternal', async () => {
+    const openExternal = vi.fn();
+    const location = createLocation({ openExternal });
+    await location.openExternal('https://example.com/docs', '_blank');
+    expect(openExternal).toHaveBeenCalledWith('https://example.com/docs', '_blank');
+  });
+
+  it('未配置时 _blank 走 window.open', () => {
+    const location = createLocation({});
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    location.openExternal('https://example.com/docs', '_blank');
+    expect(openSpy).toHaveBeenCalledWith('https://example.com/docs', '_blank', 'noopener');
     openSpy.mockRestore();
   });
 });

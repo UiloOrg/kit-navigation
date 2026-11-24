@@ -141,6 +141,8 @@ export interface LocationConfig {
 /** 导航核心实例。 */
 export interface Location {
   push: (to: LocationLike, options?: NavigateOptions) => Promise<boolean>;
+  /** 打开外部链接：优先用实例配置的 `openExternal`，未配置时 `_blank` 走 window.open，其余走 location.assign。 */
+  openExternal: (url: string, target?: '_self' | '_blank') => void | Promise<void>;
   replace: (to: LocationLike, options?: NavigateOptions) => Promise<boolean>;
   go: (delta: number) => void;
   back: () => void;

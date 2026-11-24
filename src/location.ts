@@ -199,6 +199,18 @@ export const createLocation = (options: CreateLocationOptions = {}): Location =>
   const errorHandlers = new Set<(error: unknown) => void>();
   const { invoke } = createNavigator(config, pluginList, beforeNavigateHooks, errorHandlers);
 
+  const openExternal = (
+    url: string,
+    target: '_self' | '_blank' = '_self',
+  ): void | Promise<void> => {
+    if (config.openExternal) return config.openExternal(url, target);
+    if (target === '_blank') {
+      window.open(url, '_blank', 'noopener');
+      return;
+    }
+    window.location.assign(url);
+  };
+
   const historyApi = {
     go: (delta: number) => {
       (config.historyDriver ?? window.history).go(delta);
@@ -214,6 +226,7 @@ export const createLocation = (options: CreateLocationOptions = {}): Location =>
   };
 
   return {
+    openExternal,
     push: (to, navigateOptions) => invoke('push', to, navigateOptions),
     replace: (to, navigateOptions) => invoke('replace', to, navigateOptions),
     go: historyApi.go,

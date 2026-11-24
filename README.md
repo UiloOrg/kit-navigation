@@ -52,6 +52,7 @@ provideLocation(app, location); // 组件内 useLocation()；旧写法 this.$loc
 | `createRouterStrategy({ router, base? })`            | 路由策略；vue-router 实例天然满足 `RouterLike`（duck-type，不 import 其类型）                                                                                 |
 | `createExternalStrategy({ openExternal? })`          | 外部跳转兜底策略，须放策略数组最后                                                                                                                            |
 | `push(to, options?)` / `replace(to, options?)`       | 节流导航；`options.throttle: false` 关闭、`keepState` 跳过时间戳                                                                                              |
+| `openExternal(url, target?)`                         | 打开外部链接：优先实例 `openExternal` 配置，未配置时 `_blank` 用 `window.open`、其余 `location.assign`                                                        |
 | `go / back / forward`                                | 默认走 `history.go`；`historyDriver` 可注入 router 等执行端                                                                                                   |
 | `pushState(url, state?)` / `replaceState(url)`       | `pushState` 按 `historyKey` 去重，浏览器返回时清理                                                                                                            |
 | `resolve(to)`                                        | 字符串/对象 → `{ path, query, hash, name, params, origin, base }`                                                                                             |
