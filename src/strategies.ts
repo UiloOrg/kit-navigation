@@ -83,7 +83,8 @@ export interface NativeStrategyOptions {
 
 /** 去掉内部注入的时间戳参数，保持与 `<a href>` 一致的目标地址。 */
 const nativeUrl = (to: Parameters<NavigationStrategy['navigate']>[0], ctx: NavigationContext) => {
-  const url = new URL(serializeLocation(to), window.location.href);
+  const base = typeof window === 'undefined' ? 'http://localhost/' : window.location.href;
+  const url = new URL(serializeLocation(to), base);
   url.searchParams.delete(ctx.config.timeKey ?? '__uilo_t');
   return url.href;
 };
@@ -96,7 +97,10 @@ export const createNativeStrategy = (
   factoryOptions: NativeStrategyOptions = {},
 ): NavigationStrategy => ({
   name: 'native',
-  match: (to) => (to.origin ?? window.location.origin) === window.location.origin,
+  match: (to) => {
+    const origin = typeof window === 'undefined' ? 'http://localhost' : window.location.origin;
+    return (to.origin ?? origin) === origin;
+  },
   navigate: (to, _from, ctx) => {
     const target = ctx.options.target === '_blank' ? '_blank' : '_self';
     const url = nativeUrl(to, ctx);

@@ -54,6 +54,11 @@ const stringifyQuery = (query: Record<string, unknown>): string => {
 };
 
 /** 拼出完整 URL；输入与输出 hash 均不带 `#`。 */
+const currentHref = (): string =>
+  typeof window === 'undefined' ? 'http://localhost/' : window.location.href;
+const currentOrigin = (): string =>
+  typeof window === 'undefined' ? 'http://localhost' : window.location.origin;
+
 export const serializeLocation = (location: ResolvedLocation): string => {
   const search = stringifyQuery(location.query);
   const base = location.base && location.base !== '/' ? location.base : '';
@@ -70,7 +75,7 @@ const normalizeExternal = (
   rawPath: string,
 ): void => {
   result.origin = config.whiteOriginReg
-    ? rawOrigin.replace(config.whiteOriginReg, window.location.origin)
+    ? rawOrigin.replace(config.whiteOriginReg, currentOrigin())
     : rawOrigin;
   const baseMatch = rawPath.match(config.catBaseReg ?? DEFAULT_CAT_BASE_REG);
   if (baseMatch) {
@@ -80,13 +85,13 @@ const normalizeExternal = (
 };
 
 const resolveFromString = (input: string, config: LocationConfig): ResolvedLocation => {
-  const url = new URL(input, window.location.href);
+  const url = new URL(input, currentHref());
   const result: ResolvedLocation = {
     path: url.pathname,
     query: splitQuery(url.search),
     hash: url.hash ? url.hash.slice(1) : undefined,
   };
-  if (isExternal(url.href) && url.origin !== window.location.origin) {
+  if (isExternal(url.href) && url.origin !== currentOrigin()) {
     normalizeExternal(result, config, url.origin, url.pathname);
   }
   return result;
@@ -98,7 +103,7 @@ const resolveFromObject = (
 ): ResolvedLocation => {
   const rawPath = input.path;
   const hasPath = typeof rawPath === 'string';
-  const inner = new URL(hasPath ? rawPath : '', window.location.href);
+  const inner = new URL(hasPath ? rawPath : '', currentHref());
   const extra = Object.fromEntries(
     Object.entries(input).filter(([key]) => !RESERVED_KEYS.includes(key)),
   );
@@ -147,7 +152,7 @@ export const resolveLocation = (
     result.origin === undefined &&
     (typeof result.path !== 'string' || !isExternal(result.path))
   ) {
-    result.origin = window.location.origin;
+    result.origin = currentOrigin();
     result.base = result.base ?? config.base ?? '';
   }
   return result;

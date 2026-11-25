@@ -210,10 +210,14 @@ const createChangeChannel = (): { notify: () => void; onChange: Location['onChan
   const onPopstate = (): void => notify();
   const onChange: Location['onChange'] = (handler) => {
     handlers.add(handler);
-    if (handlers.size === 1) window.addEventListener('popstate', onPopstate);
+    if (handlers.size === 1 && typeof window !== 'undefined') {
+      window.addEventListener('popstate', onPopstate);
+    }
     return () => {
       handlers.delete(handler);
-      if (handlers.size === 0) window.removeEventListener('popstate', onPopstate);
+      if (handlers.size === 0 && typeof window !== 'undefined') {
+        window.removeEventListener('popstate', onPopstate);
+      }
     };
   };
   return { notify, onChange };

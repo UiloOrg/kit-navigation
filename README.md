@@ -1,18 +1,18 @@
-# @uilo/kit-location — 导航核心
+# @uilo/kit-location — Navigation core
 
-简体中文 | [English](https://github.com/UiloOrg/kit-location/blob/main/README.en.md)
+English | [简体中文](https://github.com/UiloOrg/kit-location/blob/main/README.zh-CN.md)
 
-统一 Vue 3 应用的导航入口：`push / replace / go / back / forward`、插件管道、跳转策略分流与透传参数。
+A single navigation entry for Vue 3 apps: `push / replace / go / back / forward`, plugin pipeline, strategy routing and pass-through params.
 
-**核心零 vue-router 依赖**：Location 是「目的地解析 + 插件管道 + 策略分流」的上层抽象，路由只是执行端之一。vue-router 通过 `createRouterStrategy({ router })` 显式接入，浏览器跳转走 `createExternalStrategy()`，桌面 deep link / App bridge / 小程序同样以策略注入。重写自 `wanwu-base-vue` 的 `w-location` 与 `location-plugin-through-params`；`location-replace`（四端跳转）方案保留、暂不实现，只保留策略扩展点。
+**No vue-router dependency in the core**: Location is an abstraction of "resolve destination + plugin pipeline + strategy dispatch"; routers are just one executor. vue-router is plugged in explicitly via `createRouterStrategy({ router })`, browser navigation goes through `createExternalStrategy()`, and desktop deep links / app bridges / mini programs inject their own strategy. Rewritten from `wanwu-base-vue`'s `w-location` and `location-plugin-through-params`; the `location-replace` (four-platform routing) plan is kept as an extension point but not implemented.
 
-## 安装
+## Install
 
 ```sh
 pnpm add @uilo/kit-location vue-router
 ```
 
-## 快速上手
+## Quick start
 
 ```ts
 import { createApp } from 'vue';
@@ -26,59 +26,59 @@ const location = createLocation({
   strategies: [
     createRouterStrategy({ router }),
     createExternalStrategy({
-      // Electron / 桌面壳：外部链接交给 shell
+      // Electron / desktop shell: hand external links to the host
       openExternal: (url) => window.uiloBridge?.openExternal(url),
     }),
   ],
   plugins: [createThroughParamsPlugin()],
 });
 
-provideLocation(app, location); // 组件内 useLocation()；旧写法 this.$location 同样可用
+provideLocation(app, location); // useLocation() in components; this.$location still works
 ```
 
-## 策略与场景
+## Strategies and scenarios
 
-- 路由跳转：`location.use(createRouterStrategy({ router }))` 后，同源同 base 或按 `name` 的跳转走 `router.push/replace`。
-- 外部跳转：`createExternalStrategy({ openExternal })` 处理外链；Electron/bridge 可注入 `openExternal` 交给宿主打开。
-- 插件管道：`location.use(createThroughParamsPlugin({ firstOnly: ['inviteCode'] }))` 在跳转时合并白名单参数。
-- 链接劫持：默认关闭；需要接管页面 `<a>` 时显式调用 `attachLinkHijack(root, { ignoreAttribute })`，推荐改用 `URouterLink`。
-- 规则化跳转（location-replace）：`NavigationRule` / `NavigationStrategy` 类型与扩展点保留，规则引擎暂不实现。
+- Route navigation: after `location.use(createRouterStrategy({ router }))`, same-origin/same-base or `name`-based targets go through `router.push/replace`.
+- External links: `createExternalStrategy({ openExternal })` handles them; Electron/bridge can inject `openExternal`.
+- Plugin pipeline: `location.use(createThroughParamsPlugin({ firstOnly: ['inviteCode'] }))` merges whitelisted params on navigation.
+- Link hijack: off by default; call `attachLinkHijack(root, { ignoreAttribute })` to take over `<a>` elements — prefer `URouterLink`.
+- Rule-based routing (`location-replace`): `NavigationRule` / `NavigationStrategy` types and extension points are kept; the rule engine is not implemented.
 
 ## API
 
-| 能力                                                 | 说明                                                                                                                                                          |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `createLocation(options)`                            | 创建实例；`base`、`throttle`（默认 300ms）、`timeKey`、`historyKey`、`whiteOriginReg`、`catBaseReg`、`openExternal`、`strategies`、`historyDriver`、`plugins` |
-| `createRouterStrategy({ router, base? })`            | 路由策略；vue-router 实例天然满足 `RouterLike`（duck-type，不 import 其类型）                                                                                 |
-| `createNativeStrategy({ window? })`                  | 原生跳转策略（默认）；同源目标走 `location.assign/replace`，去掉时间戳参数，`_blank` 走 `openExternal` 或 `window.open`                                       |
-| `createExternalStrategy({ openExternal? })`          | 外部跳转兜底策略，须放策略数组最后                                                                                                                            |
-| `push(to, options?)` / `replace(to, options?)`       | 节流导航；`options.throttle: false` 关闭、`keepState` 跳过时间戳                                                                                              |
-| `openExternal(url, target?)`                         | 打开外部链接：优先实例 `openExternal` 配置，未配置时 `_blank` 用 `window.open`、其余 `location.assign`                                                        |
-| `go / back / forward`                                | 默认走 `history.go`；`historyDriver` 可注入 router 等执行端                                                                                                   |
-| `pushState(url, state?)` / `replaceState(url)`       | `pushState` 按 `historyKey` 去重，浏览器返回时清理                                                                                                            |
-| `resolve(to)`                                        | 字符串/对象 → `{ path, query, hash, name, params, origin, base }`                                                                                             |
-| `href(to)`                                           | 解析可渲染地址：router 策略走 `router.resolve`（含 base、命名路由），否则相对序列化                                                                           |
-| `current()`                                          | 当前地址：router 策略取 `currentRoute`，否则 `window.location`                                                                                                |
-| `isActive(to, { exact? })`                           | 激活态：按路径段前缀匹配，根路径只认精确；`exact` 要求完全一致                                                                                                |
-| `onChange(handler)`                                  | 订阅地址变化（导航成功与 popstate）；返回解绑函数                                                                                                             |
-| `use(plugin)` / `beforeNavigate(fn)` / `onError(fn)` | 均返回解绑函数；`offBeforeNavigate` 可按引用解绑                                                                                                              |
-| `setConfig(partial)`                                 | 运行时改配置（含整体替换 `strategies`）                                                                                                                       |
+| Capability                                           | Description                                                                                                                                                                   |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createLocation(options)`                            | Creates an instance; `base`, `throttle` (300ms by default), `timeKey`, `historyKey`, `whiteOriginReg`, `catBaseReg`, `openExternal`, `strategies`, `historyDriver`, `plugins` |
+| `createRouterStrategy({ router, base? })`            | Router strategy; a vue-router instance already satisfies `RouterLike` (duck-typed)                                                                                            |
+| `createNativeStrategy({ window? })`                  | Native strategy (default): same-origin targets use `location.assign/replace` without the timestamp param; `_blank` uses `openExternal` or `window.open`                       |
+| `createExternalStrategy({ openExternal? })`          | Fallback strategy for external links; must be last in the strategy list                                                                                                       |
+| `push(to, options?)` / `replace(to, options?)`       | Throttled navigation; `options.throttle: false` disables it, `keepState` skips the timestamp                                                                                  |
+| `openExternal(url, target?)`                         | Opens an external link: uses the instance `openExternal` config first, otherwise `window.open` for `_blank` and `location.assign` for the rest                                |
+| `go / back / forward`                                | Uses `history.go` by default; `historyDriver` can inject `router` or another executor                                                                                         |
+| `pushState(url, state?)` / `replaceState(url)`       | `pushState` deduplicates by `historyKey` and cleans up on browser back                                                                                                        |
+| `resolve(to)`                                        | String/object → `{ path, query, hash, name, params, origin, base }`                                                                                                           |
+| `href(to)`                                           | Resolvable address: the router strategy uses `router.resolve` (base, named routes), otherwise a relative serialization                                                        |
+| `current()`                                          | Current location: `currentRoute` from the router strategy, otherwise `window.location`                                                                                        |
+| `isActive(to, { exact? })`                           | Active state: path-segment prefix match, root only exact; `exact` requires a full match                                                                                       |
+| `onChange(handler)`                                  | Subscribes to location changes (successful navigation and popstate); returns an unsubscribe function                                                                          |
+| `use(plugin)` / `beforeNavigate(fn)` / `onError(fn)` | All return an unsubscribe function; `offBeforeNavigate` unsubscribes by reference                                                                                             |
+| `setConfig(partial)`                                 | Updates config at runtime (including replacing `strategies`)                                                                                                                  |
 
-插件签名：`(to, from, ctx) => ResolvedLocation | false | Promise<...>`；`ctx.prevent(reason, { throw })` 阻止导航，`ctx.event` 为本次导航的迷你事件总线。
+Plugin signature: `(to, from, ctx) => ResolvedLocation | false | Promise<...>`; `ctx.prevent(reason, { throw })` blocks navigation and `ctx.event` is a mini event bus for the current navigation.
 
-策略：默认 `[nativeStrategy, externalStrategy]`，第一个 `match` 命中者执行；**未注入 router 时同源目标就是浏览器原生跳转（等价 `<a href>` / `location.assign`）**，不依赖 vue-router。外链由 `openExternal` 打开（注入 Electron `shell.openExternal` 或 bridge），未注入走原生跳转，`options.target === '_blank'` 走 `window.open`。
+Strategies: default `[nativeStrategy, externalStrategy]`, the first `match` wins; **without a router the same-origin target falls back to native browser navigation (equivalent to `<a href>` / `location.assign`)** and does not depend on vue-router. External links are opened by `openExternal` (inject Electron `shell.openExternal` or a bridge), otherwise native navigation is used, and `options.target === '_blank'` goes through `window.open`.
 
-`<a>` 点击劫持默认关闭；需要时 `attachLinkHijack(location)` 显式开启，带 `ignore-hijack` 属性的链接豁免。
+`<a>` hijacking is off by default; enable it with `attachLinkHijack(location)`, and links carrying the `ignore-hijack` attribute are exempt.
 
-## 透传参数
+## Pass-through params
 
-`createThroughParamsPlugin()` 在跳转时把来源页白名单参数（`token`、`inviteCode`、`__env`、`shareUserId` 等）带入目标页；`getThroughParams / addThroughParams / removeThroughParams` 维护白名单，`getRouteQuery / getRouteLocation` 单独取用。
+`createThroughParamsPlugin()` carries whitelisted params (`token`, `inviteCode`, `__env`, `shareUserId`, …) from the source page to the target page; `getThroughParams / addThroughParams / removeThroughParams` maintain the whitelist, while `getRouteQuery / getRouteLocation` read them directly.
 
-## location-replace（预留）
+## location-replace (reserved)
 
-四端跳转（App/小程序/H5 互转、callapp）方案保留、暂不实现：包内只导出 `NavigationStrategy`、`NavigationRule` 类型；将来由平台包注入策略与规则表，不改核心。
+The four-platform routing plan (app/mini program/H5 conversion, callapp) is kept but not implemented: the package only exports the `NavigationStrategy` and `NavigationRule` types; platform packages will inject strategies and rule tables later without touching the core.
 
-## 命令
+## Commands
 
 - `pnpm build` / `typecheck` / `test` / `lint` / `format:check`
-- 全量门禁：`pnpm ci`；规则校验：`pnpm test:rules`
+- Full gate: `pnpm ci`; rules check: `pnpm test:rules`
