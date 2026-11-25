@@ -41,7 +41,7 @@ provideLocation(app, location); // useLocation() in components; this.$location s
 - Route navigation: after `location.use(createRouterStrategy({ router }))`, same-origin/same-base or `name`-based targets go through `router.push/replace`.
 - External links: `createExternalStrategy({ openExternal })` handles them; Electron/bridge can inject `openExternal`.
 - Plugin pipeline: `location.use(createThroughParamsPlugin({ firstOnly: ['inviteCode'] }))` merges whitelisted params on navigation.
-- Link hijack: off by default; call `attachLinkHijack(root, { ignoreAttribute })` to take over `<a>` elements — prefer `URouterLink`.
+- Link hijack: off by default; call `attachLinkHijack(root, { ignoreAttribute })` to take over `<a>` elements — prefer `ULink`.
 - Rule-based routing (`location-replace`): `NavigationRule` / `NavigationStrategy` types and extension points are kept; the rule engine is not implemented.
 
 ## API

@@ -41,7 +41,7 @@ provideLocation(app, location); // 组件内 useLocation()；旧写法 this.$loc
 - 路由跳转：`location.use(createRouterStrategy({ router }))` 后，同源同 base 或按 `name` 的跳转走 `router.push/replace`。
 - 外部跳转：`createExternalStrategy({ openExternal })` 处理外链；Electron/bridge 可注入 `openExternal` 交给宿主打开。
 - 插件管道：`location.use(createThroughParamsPlugin({ firstOnly: ['inviteCode'] }))` 在跳转时合并白名单参数。
-- 链接劫持：默认关闭；需要接管页面 `<a>` 时显式调用 `attachLinkHijack(root, { ignoreAttribute })`，推荐改用 `URouterLink`。
+- 链接劫持：默认关闭；需要接管页面 `<a>` 时显式调用 `attachLinkHijack(root, { ignoreAttribute })`，推荐改用 `ULink`。
 - 规则化跳转（location-replace）：`NavigationRule` / `NavigationStrategy` 类型与扩展点保留，规则引擎暂不实现。
 
 ## API
