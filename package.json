@@ -25,7 +25,7 @@
     "test:coverage": "vitest run --coverage --coverage.reportsDirectory=coverage --coverage.reporter=json-summary --coverage.reporter=text",
     "format:check": "prettier --check .",
     "ci": "uilo-ci",
-    "test:rules": "uilo-rules validate && uilo-rules check-rules && uilo-rules index --check && uilo-rules check"
+    "test:rules": "uilo-rules index --write && uilo-rules validate && uilo-rules check-rules && uilo-rules index --check && uilo-rules check"
   },
   "peerDependencies": {
     "vue": "^3.5.0"

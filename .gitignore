@@ -6,3 +6,6 @@ coverage/
 
 # 本地 npm 配置只放用户级 ~/.npmrc
 .npmrc
+
+# 规则索引产物（本地生成）
+/AGENTS.md
