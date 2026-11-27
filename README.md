@@ -6,6 +6,8 @@ A single navigation entry for Vue 3 apps: `push / replace / go / back / forward`
 
 **No vue-router dependency in the core**: Location is an abstraction of "resolve destination + plugin pipeline + strategy dispatch"; routers are just one executor. vue-router is plugged in explicitly via `createRouterStrategy({ router })`, browser navigation goes through `createExternalStrategy()`, and desktop deep links / app bridges / mini programs inject their own strategy. Rewritten from `wanwu-base-vue`'s `w-location` and `location-plugin-through-params`; the `location-replace` (four-platform routing) plan is kept as an extension point but not implemented.
 
+- Documentation: [uilo.dev/components/kit-location](https://uilo.dev/components/kit-location)
+
 ## Install
 
 ```sh
