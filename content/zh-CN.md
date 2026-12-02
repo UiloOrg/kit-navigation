@@ -1,0 +1,43 @@
+统一 Vue 3 应用的导航入口：`push / replace / go / back / forward`、插件管道、跳转策略分流与透传参数。
+
+**核心零 vue-router 依赖**：Location 是「目的地解析 + 插件管道 + 策略分流」的上层抽象，路由只是执行端之一。vue-router 通过 `createRouterStrategy({ router })` 显式接入，浏览器跳转走 `createExternalStrategy()`，桌面 deep link / App bridge / 小程序同样以策略注入。重写自 `wanwu-base-vue` 的 `w-location` 与 `location-plugin-through-params`；`location-replace`（四端跳转）方案保留、暂不实现，只保留策略扩展点。
+
+## 使用
+
+```ts
+import { createApp } from 'vue';
+import { createRouter } from 'vue-router';
+import { createLocation, provideLocation, createThroughParamsPlugin } from '@uilo/kit-location';
+
+const app = createApp(App);
+const router = createRouter({ history: createWebHistory(), routes });
+const location = createLocation({
+  base: router.options.history.base,
+  strategies: [
+    createRouterStrategy({ router }),
+    createExternalStrategy({
+      // Electron / 桌面壳：外部链接交给 shell
+      openExternal: (url) => window.uiloBridge?.openExternal(url),
+    }),
+  ],
+  plugins: [createThroughParamsPlugin()],
+});
+
+provideLocation(app, location); // 组件内 useLocation()；旧写法 this.$location 同样可用
+```
+
+## 策略与场景
+
+- 路由跳转：`location.use(createRouterStrategy({ router }))` 后，同源同 base 或按 `name` 的跳转走 `router.push/replace`。
+- 外部跳转：`createExternalStrategy({ openExternal })` 处理外链；Electron/bridge 可注入 `openExternal` 交给宿主打开。
+- 插件管道：`location.use(createThroughParamsPlugin({ firstOnly: ['inviteCode'] }))` 在跳转时合并白名单参数。
+- 链接劫持：默认关闭；需要接管页面 `<a>` 时显式调用 `attachLinkHijack(root, { ignoreAttribute })`，推荐改用 `ULink`。
+- 规则化跳转（location-replace）：`NavigationRule` / `NavigationStrategy` 类型与扩展点保留，规则引擎暂不实现。
+
+## 透传参数
+
+`createThroughParamsPlugin()` 在跳转时把来源页白名单参数（`token`、`inviteCode`、`__env`、`shareUserId` 等）带入目标页；`getThroughParams / addThroughParams / removeThroughParams` 维护白名单，`getRouteQuery / getRouteLocation` 单独取用。
+
+## location-replace（预留）
+
+四端跳转（App/小程序/H5 互转、callapp）方案保留、暂不实现：包内只导出 `NavigationStrategy`、`NavigationRule` 类型；将来由平台包注入策略与规则表，不改核心。
