@@ -7,7 +7,7 @@
 ```ts
 import { createApp } from 'vue';
 import { createRouter } from 'vue-router';
-import { createLocation, provideLocation, createThroughParamsPlugin } from '@uilo/kit-location';
+import { createLocation, provideLocation, createThroughParamsPlugin } from '@uilo/kit-navigation';
 
 const app = createApp(App);
 const router = createRouter({ history: createWebHistory(), routes });

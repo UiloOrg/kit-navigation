@@ -1,5 +1,5 @@
 {
-  "name": "@uilo/kit-location",
+  "name": "@uilo/kit-navigation",
   "version": "0.1.1",
   "description": "Uilo 导航核心：统一 push/replace、插件管道、跳转策略与透传参数",
   "type": "module",
@@ -25,7 +25,8 @@
     "test:coverage": "vitest run --coverage --coverage.reportsDirectory=coverage --coverage.reporter=json-summary --coverage.reporter=text",
     "format:check": "prettier --check .",
     "ci": "uilo-ci",
-    "test:rules": "uilo-rules index --write && uilo-rules validate && uilo-rules check-rules && uilo-rules index --check && uilo-rules check"
+    "test:rules": "uilo-rules validate && uilo-rules check-rules && uilo-rules index --check && uilo-rules check",
+    "postinstall": "uilo-rules index --write"
   },
   "peerDependencies": {
     "vue": "^3.5.0"
@@ -57,15 +58,15 @@
   "prettier": "@uilo/lint-config/prettier",
   "repository": {
     "type": "git",
-    "url": "https://github.com/UiloOrg/kit-location.git"
+    "url": "https://github.com/UiloOrg/kit-navigation.git"
   },
   "publishConfig": {
     "access": "restricted"
   },
   "uilo": {
     "titles": {
-      "zh-CN": "路由位置",
-      "en-US": "Location"
+      "zh-CN": "导航",
+      "en-US": "Navigation"
     }
   },
   "dependencies": {

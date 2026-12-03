@@ -1,6 +1,6 @@
-# Location @uilo/kit-location
+# Navigation @uilo/kit-navigation
 
-English | [简体中文](https://github.com/UiloOrg/kit-location/blob/main/README.zh-CN.md)
+English | [简体中文](https://github.com/UiloOrg/kit-navigation/blob/main/README.zh-CN.md)
 
 > Auto-generated. Edit `content/zh-CN.md` in this package, then run `pnpm docs:gen`.
 
@@ -8,13 +8,13 @@ A single navigation entry for Vue 3 apps: `push / replace / go / back / forward`
 
 - Category：Functions
 - Since：0.1.1
-- Repository：[UiloOrg/kit-location](https://github.com/UiloOrg/kit-location)
-- Documentation：[uilo.dev/components/kit-location](https://uilo.dev/components/kit-location)
+- Repository：[UiloOrg/kit-navigation](https://github.com/UiloOrg/kit-navigation)
+- Documentation：[uilo.dev/components/kit-navigation](https://uilo.dev/components/kit-navigation)
 
 ## Install
 
 ```bash
-pnpm add @uilo/kit-location
+pnpm add @uilo/kit-navigation
 ```
 
 **No vue-router dependency in the core**: Location is an abstraction of "resolve destination + plugin pipeline + strategy dispatch"; routers are just one executor. vue-router is plugged in explicitly via `createRouterStrategy({ router })`, browser navigation goes through `createExternalStrategy()`, and desktop deep links / app bridges / mini programs inject their own strategy. Rewritten from `wanwu-base-vue`'s `w-location` and `location-plugin-through-params`; the `location-replace` (four-platform routing) plan is kept as an extension point but not implemented.
@@ -24,7 +24,7 @@ pnpm add @uilo/kit-location
 ```ts
 import { createApp } from 'vue';
 import { createRouter } from 'vue-router';
-import { createLocation, provideLocation, createThroughParamsPlugin } from '@uilo/kit-location';
+import { createLocation, provideLocation, createThroughParamsPlugin } from '@uilo/kit-navigation';
 
 const app = createApp(App);
 const router = createRouter({ history: createWebHistory(), routes });
