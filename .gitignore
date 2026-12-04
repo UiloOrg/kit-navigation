@@ -12,3 +12,9 @@ coverage/
 
 # 本机规则（不提交）
 /AGENTS.local.md
+
+# 规则配置生成物（本地生成）
+/rules.config.mjs
+
+# 规则索引生成物（本地生成）
+/docs/agents/AGENTS.md
