@@ -1,0 +1,4 @@
+{
+  "meta.title": "Navigation",
+  "meta.description": "A single navigation entry for Vue 3 apps: `push / replace / go / back / forward`, plugin pipeline, strategy routing and pass-through params."
+}

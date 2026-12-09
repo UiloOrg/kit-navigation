@@ -1,0 +1,4 @@
+{
+  "meta.title": "导航",
+  "meta.description": "统一 Vue 3 应用的导航入口：`push / replace / go / back / forward`、插件管道、跳转策略分流与透传参数。"
+}

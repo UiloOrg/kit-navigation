@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/uilo-kit-lockup-dark.svg" />
+    <img src="./assets/uilo-kit-lockup.svg" alt="Uilo Kit" width="168" />
+  </picture>
+</p>
+
 # Navigation @uilo/kit-navigation
 
 English | [简体中文](https://github.com/UiloOrg/kit-navigation/blob/main/README.zh-CN.md)
@@ -382,7 +389,7 @@ new PreventError(reason: unknown, message?: string)
 
 ```ts
 (to: ResolvedLocation, from: ResolvedLocation, ctx: NavigationContext) =>
-  ResolvedLocation | false | Promise<ResolvedLocation | false>;
+  ResolvedLocation | false | (Promise<ResolvedLocation | false>);
 ```
 
 #### `NavigationStrategy`
