@@ -1,5 +1,5 @@
 {
-  "extends": "@uilo/lint-config/tsconfig",
+  "extends": "@uilo/config/tsconfig",
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist"

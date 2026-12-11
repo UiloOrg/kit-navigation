@@ -1,4 +1,4 @@
-import base from '@uilo/lint-config/eslint';
+import base from '@uilo/config/lint/eslint';
 
 /** 测试文件允许一个文件内多次定义组件（每个用例独立组件）。 */
 const testOverrides = {

@@ -36,13 +36,9 @@
     "vue": "^3.5.0"
   },
   "devDependencies": {
-    "@uilo/cli-config": "^0.1.2",
-    "@uilo/cli-rules": "^0.1.5",
-    "@uilo/lint-config": "^0.1.4",
     "@vitest/browser": "2.1.9",
     "@vitest/coverage-v8": "^2.1.8",
     "conventional-changelog": "^8.1.3",
-    "conventional-changelog-conventionalcommits": "^10.4.1",
     "eslint": "^9.17.0",
     "lint-staged": "^15.2.11",
     "playwright": "^1.65.1",
@@ -53,7 +49,8 @@
     "vitest": "^2.1.8",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0",
-    "@uilo/cli-publish": "^0.1.0"
+    "@uilo/cli-publish": "^0.1.0",
+    "@uilo/config": "^0.2.0"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm exec lint-staged"
@@ -62,7 +59,7 @@
     "node": ">=24"
   },
   "packageManager": "pnpm@9.15.0",
-  "prettier": "@uilo/lint-config/prettier",
+  "prettier": "@uilo/config/prettier",
   "repository": {
     "type": "git",
     "url": "https://github.com/UiloOrg/kit-navigation.git"
