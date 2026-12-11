@@ -1,6 +1,6 @@
 {
   "name": "@uilo/kit-navigation",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Uilo 导航核心：统一 push/replace、插件管道、跳转策略与透传参数",
   "type": "module",
   "main": "./dist/index.js",
@@ -26,7 +26,6 @@
     "format:check": "prettier --check .",
     "ci": "uilo-ci",
     "test:rules": "uilo-rules validate && uilo-rules check-rules && uilo-rules index --check && uilo-rules check",
-    "postinstall": "uilo-rules index --write",
     "changelog": "pnpm changelog:en && pnpm changelog:zh",
     "changelog:en": "conventional-changelog -p conventionalcommits -r 0 -o CHANGELOG.md",
     "changelog:zh": "conventional-changelog -p conventionalcommits -r 0 -n changelog.zh-CN.config.mjs -o CHANGELOG.zh-CN.md",
@@ -49,7 +48,7 @@
     "vitest": "^2.1.8",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0",
-    "@uilo/cli-publish": "^0.1.0",
+    "@uilo/cli-publish": "^0.1.1",
     "@uilo/config": "^0.2.0"
   },
   "simple-git-hooks": {
@@ -76,7 +75,7 @@
     }
   },
   "dependencies": {
-    "@uilo/kit-style": "^0.1.0",
-    "@uilo/kit-tokens": "^0.1.1"
+    "@uilo/kit-style": "^0.1.1",
+    "@uilo/kit-tokens": "^0.1.3"
   }
 }
