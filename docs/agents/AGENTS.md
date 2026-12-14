@@ -1,15 +1,32 @@
-# 子仓共用规则
+# Uilo Agent Rules
 
-> 本目录是共享规则子集（submodule，只读）；`docs/agents.local/` 是本仓独立规则（手写）。
+> 规则父仓：规则正文只写 `core/`、`testing/`、`frontend/`、`security/`、`identity/`、`release/`、`desktop/`、`api/`、`workspace/` 九个主题子仓；`workspace/` 只被根仓、kit、cli 等父仓引用，叶子子仓不引入。
+> 使用侧只挂载规则并生成 `AGENTS.md`，不在本仓写项目差异、红线或门禁；这些在根 `AGENTS.project.md`。
 
-## 加载顺序
+## 结构
 
-1. 读仓库根 `AGENTS.md`：只含差异、命令、强制读取与强制红线。
-2. 按 `AGENTS.md` 的「强制读取」清单读本目录对应主题子仓。
-3. 读 `docs/agents.local/`（如存在）中的本仓独立规则。
-4. 冲突时以本仓 `AGENTS.md` 与 `docs/agents.local/` 的差异为准。
+- `README.md`：主题子仓清单与使用说明。
+- `docs/agents/README.md`：体系说明、使用、优势对比与接入。
+- 每个专题以 Skill frontmatter（`name` + `description`）开头；首屏结论建议前置，不强制。
 
-## 更新
+## 使用侧
 
-- 规则只在规则子仓提交，本仓只更新 submodule 指针。
-- 不要手改 `docs/agents/<主题>/`。
+- 所有子仓的 `docs/agents/<主题>` 在 `.gitmodules` 注册为 `agent-rules-<主题>` submodule。
+- 父仓内 `pnpm rules:link` 转相对软链节省空间，注册与 gitlink 保留；独立 clone 用 `--recurse-submodules`。
+- 每仓 `AGENTS.project.md` + `AGENTS.local.md` + `docs/` 规则索引，由 `uilo-rules index --write` 生成 `AGENTS.md`；产物加入 `.gitignore`。
+
+## 校验
+
+```bash
+pnpm test:rules                 # 规则父仓：validate + check-rules
+uilo-rules index --write         # 使用侧：生成 AGENTS.md
+uilo-rules index --check         # 使用侧：校验产物
+uilo-rules agents --write/--check # 子库索引同步/校验
+```
+
+## 维护
+
+- 规则变更只在主题子仓提交；随后更新使用侧 submodule 指针。
+- 新增专题靠 frontmatter `description` 自动进入索引；README 只维护使用与引入说明。
+- 不再维护第二份项目规则副本；项目规则只写根 `AGENTS.project.md`。
+- GitHub 操作现取 `TOK=$(security find-generic-password -s uilo-github-mcp -w)`，禁止回显/落文件。
