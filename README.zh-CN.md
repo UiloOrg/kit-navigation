@@ -13,10 +13,10 @@
 
 统一 Vue 3 应用的导航入口：`push / replace / go / back / forward`、插件管道、跳转策略分流与透传参数。
 
-- 分类：前端函数
-- 起始版本：0.1.1
+- 分类：函数
+- 起始版本：0.1.3
 - 仓库：[UiloOrg/kit-navigation](https://github.com/UiloOrg/kit-navigation)
-- 文档：[uilo.dev/zh-CN/components/kit-navigation](https://uilo.dev/zh-CN/components/kit-navigation)
+- 文档：[uiloorg.github.io/kit/zh-CN/components/kit-navigation](https://uiloorg.github.io/kit/zh-CN/components/kit-navigation)
 
 ## 安装
 
@@ -430,7 +430,7 @@ new PreventError(reason: unknown, message?: string)
 
 ```ts
 (to: ResolvedLocation, from: ResolvedLocation, ctx: NavigationContext) =>
-  ResolvedLocation | false | (Promise<ResolvedLocation | false>);
+  ResolvedLocation | false | Promise<ResolvedLocation | false>;
 ```
 
 #### `NavigationStrategy`

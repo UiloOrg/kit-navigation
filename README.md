@@ -13,10 +13,10 @@ English | [简体中文](https://github.com/UiloOrg/kit-navigation/blob/main/REA
 
 A single navigation entry for Vue 3 apps: `push / replace / go / back / forward`, plugin pipeline, strategy routing and pass-through params.
 
-- Category：Functions
-- Since：0.1.1
-- Repository：[UiloOrg/kit-navigation](https://github.com/UiloOrg/kit-navigation)
-- Documentation：[uilo.dev/components/kit-navigation](https://uilo.dev/components/kit-navigation)
+- Category: Functions
+- Since: 0.1.3
+- Repository: [UiloOrg/kit-navigation](https://github.com/UiloOrg/kit-navigation)
+- Documentation: [uiloorg.github.io/kit/components/kit-navigation](https://uiloorg.github.io/kit/components/kit-navigation)
 
 ## Install
 
@@ -389,7 +389,7 @@ new PreventError(reason: unknown, message?: string)
 
 ```ts
 (to: ResolvedLocation, from: ResolvedLocation, ctx: NavigationContext) =>
-  ResolvedLocation | false | (Promise<ResolvedLocation | false>);
+  ResolvedLocation | false | Promise<ResolvedLocation | false>;
 ```
 
 #### `NavigationStrategy`
