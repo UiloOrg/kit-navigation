@@ -67,14 +67,6 @@
   "publishConfig": {
     "access": "restricted"
   },
-  "uilo": {
-    "readmeBanner": {
-      "light": "./assets/uilo-kit-lockup.svg",
-      "dark": "./assets/uilo-kit-lockup-dark.svg",
-      "alt": "Uilo Kit",
-      "width": 168
-    }
-  },
   "dependencies": {
     "@uilo/kit-style": "^0.1.2",
     "@uilo/kit-tokens": "^0.1.4"
