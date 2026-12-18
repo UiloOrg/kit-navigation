@@ -49,8 +49,9 @@
     "vue": "^3.5.13",
     "vue-router": "^4.5.0",
     "@uilo/cli-publish": "^0.1.2",
-    "@uilo/config": "^0.2.0",
-    "@uilo/cli-rules": "^0.2.0"
+    "@uilo/config": "^0.2.12",
+    "@uilo/cli-rules": "^0.2.0",
+    "@uilo/cli-ci": "^0.1.0"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm exec lint-staged"
