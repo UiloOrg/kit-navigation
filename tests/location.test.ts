@@ -7,7 +7,10 @@ import {
   createExternalStrategy,
   createNativeStrategy,
   defaultStrategies,
+  PreventError,
   type Location,
+  type NavigationPlugin,
+  type ResolvedLocation,
 } from '../src';
 
 const createTestRouter = (): Router =>
@@ -455,5 +458,172 @@ describe('isActive', () => {
 
     await router.push('/apps');
     expect(location.isActive('/')).toBe(false);
+  });
+});
+
+describe('PreventError', () => {
+  it('字符串原因直接作为错误消息，对象缺省消息按参数与默认值回退', () => {
+    const fromString = new PreventError('已阻止');
+    expect(fromString.name).toBe('PreventError');
+    expect(fromString.type).toBe('prevent');
+    expect(fromString.message).toBe('已阻止');
+    expect(fromString.reason).toBe('已阻止');
+
+    const withFallback = new PreventError({ code: 'x' }, '兜底消息');
+    expect(withFallback.message).toBe('兜底消息');
+
+    const fallback = new PreventError({ code: 'y' });
+    expect(fallback.message).toBe('阻止跳转');
+  });
+});
+
+describe('导航事件总线', () => {
+  it('支持 on / emit / off 与退订清理', async () => {
+    const { location, pushSpy } = createTestSetup();
+    const calls: string[] = [];
+    location.use((to, _from, ctx) => {
+      const solo = (): void => {
+        calls.push('solo');
+      };
+      const offSolo = ctx.event.on('solo', solo);
+      ctx.event.emit('solo');
+      offSolo();
+      ctx.event.emit('solo');
+      ctx.event.emit('unknown');
+
+      const first = (value: unknown): void => {
+        calls.push(`first:${String(value)}`);
+      };
+      const second = (): void => {
+        calls.push('second');
+      };
+      ctx.event.on('mark', first);
+      ctx.event.on('mark', second);
+      ctx.event.emit('mark', 'a');
+      ctx.event.off('mark', first);
+      ctx.event.emit('mark', 'b');
+      ctx.event.off('mark', second);
+      ctx.event.emit('mark', 'c');
+      ctx.event.off('mark', second);
+      ctx.event.off('missing', second);
+      return to;
+    });
+
+    await location.push('/apps', { throttle: false, keepState: true });
+
+    expect(calls).toEqual(['solo', 'first:a', 'second', 'second']);
+    expect(pushSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('beforeNavigate 深拷贝兜底', () => {
+  it('structuredClone 不可用时使用 JSON 深拷贝隔离 hook 修改', async () => {
+    const targets: ResolvedLocation[] = [];
+    const location = createLocation({
+      base: '',
+      throttle: false,
+      strategies: [
+        {
+          name: 'capture',
+          match: () => true,
+          navigate: (to) => {
+            targets.push(to);
+          },
+        },
+      ],
+    });
+    location.beforeNavigate((to) => {
+      to.path = '/mutated';
+      to.query.mutated = 'yes';
+    });
+
+    vi.stubGlobal('structuredClone', undefined);
+    try {
+      await expect(
+        location.push('/apps?tab=1', { throttle: false, keepState: true }),
+      ).resolves.toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(targets).toHaveLength(1);
+    expect(targets[0]?.path).toBe('/apps');
+    expect(targets[0]?.query).toEqual({ tab: '1' });
+  });
+});
+
+describe('无策略命中', () => {
+  it('所有策略均未匹配时返回 false', async () => {
+    const navigate = vi.fn();
+    const location = createLocation({
+      base: '',
+      throttle: false,
+      strategies: [{ name: 'never', match: () => false, navigate }],
+    });
+
+    await expect(location.push('/apps', { throttle: false })).resolves.toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('插件与 hook 解绑、配置读取与 current 回退', () => {
+  it('use 返回的解绑函数移除插件且可重复调用', async () => {
+    const { location, pushSpy } = createTestSetup();
+    let pluginCalls = 0;
+    const plugin: NavigationPlugin = (to) => {
+      pluginCalls += 1;
+      return to;
+    };
+    const detach = location.use(plugin);
+
+    await location.push('/apps', { throttle: false, keepState: true });
+    expect(pluginCalls).toBe(1);
+
+    detach();
+    detach();
+    await location.push('/other', { throttle: false, keepState: true });
+
+    expect(pluginCalls).toBe(1);
+    expect(pushSpy.mock.calls).toHaveLength(2);
+  });
+
+  it('offBeforeNavigate 移除已注册的 hook', async () => {
+    const { location, pushSpy } = createTestSetup();
+    const hook = vi.fn();
+    location.beforeNavigate(hook);
+    location.offBeforeNavigate(hook);
+
+    await location.push('/apps', { throttle: false, keepState: true });
+
+    expect(hook).not.toHaveBeenCalled();
+    expect(pushSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('config 反映当前配置并随 setConfig 更新', () => {
+    const location = createLocation({ base: '/base', throttle: false });
+    expect(location.config.base).toBe('/base');
+    expect(location.config.throttle).toBe(false);
+
+    location.setConfig({ timeKey: '__custom_t' });
+    expect(location.config.timeKey).toBe('__custom_t');
+  });
+
+  it('策略未提供 current 时回退到 window.location', () => {
+    const location = createLocation({
+      base: '',
+      strategies: [
+        {
+          name: 'empty-current',
+          match: () => true,
+          navigate: () => undefined,
+          current: () => undefined,
+        },
+        { name: 'plain', match: () => true, navigate: () => undefined },
+      ],
+    });
+
+    const current = location.current();
+    expect(current.path).toBe(window.location.pathname);
+    expect(current.query).not.toHaveProperty('__uilo_t');
   });
 });

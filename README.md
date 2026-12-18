@@ -328,6 +328,7 @@ new PreventError(reason: unknown, message?: string)
 | Field           | Type                                                                   | Default | Description |
 | --------------- | ---------------------------------------------------------------------- | ------- | ----------- |
 | `openExternal?` | `(url: string, target?: '_self' \| '_blank') => void \| Promise<void>` | `—`     | —           |
+| `window?`       | `Window`                                                               | `—`     | —           |
 
 #### `LocationLike`
 

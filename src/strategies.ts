@@ -120,6 +120,8 @@ export const createNativeStrategy = (
 export interface ExternalStrategyOptions {
   /** 外链打开方式；未注入走原生 `location.href / location.replace`。 */
   openExternal?: (url: string, target?: '_self' | '_blank') => void | Promise<void>;
+  /** 用于测试替换的 window；缺省用全局 window。 */
+  window?: Window;
 }
 
 /**
@@ -135,15 +137,20 @@ export const createExternalStrategy = (
     const url = serializeLocation(to);
     const target = ctx.options.target === '_blank' ? '_blank' : '_self';
     const openExternal = ctx.config.openExternal ?? factoryOptions.openExternal;
+    const currentWindow = factoryOptions.window ?? window;
     if (openExternal || target === '_blank') {
-      void openUrl(url, target, { config: ctx.config, fallback: factoryOptions.openExternal });
+      void openUrl(url, target, {
+        config: ctx.config,
+        fallback: factoryOptions.openExternal,
+        window: currentWindow,
+      });
       return;
     }
     if (ctx.method === 'replace') {
-      window.location.replace(url);
+      currentWindow.location.replace(url);
       return;
     }
-    window.location.href = url;
+    currentWindow.location.href = url;
   },
 });
 

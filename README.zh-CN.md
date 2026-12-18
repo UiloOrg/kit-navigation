@@ -354,6 +354,7 @@ new PreventError(reason: unknown, message?: string)
 | 字段            | 类型                                                                   | 默认值 | 说明                                                            |
 | --------------- | ---------------------------------------------------------------------- | ------ | --------------------------------------------------------------- |
 | `openExternal?` | `(url: string, target?: '_self' \| '_blank') => void \| Promise<void>` | `—`    | 外链打开方式；未注入走原生 `location.href / location.replace`。 |
+| `window?`       | `Window`                                                               | `—`    | 用于测试替换的 window；缺省用全局 window。                      |
 
 #### `LocationLike`
 
