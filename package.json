@@ -25,7 +25,7 @@
     "test:coverage": "vitest run --coverage --coverage.reportsDirectory=coverage --coverage.reporter=json-summary --coverage.reporter=text",
     "format:check": "prettier --check .",
     "ci": "uilo-ci",
-    "test:rules": "uilo-rules index --write && uilo-rules validate && uilo-rules check-rules && uilo-rules index --check && uilo-rules check",
+    "test:rules": "uilo-rules check",
     "changelog": "pnpm changelog:en && pnpm changelog:zh",
     "changelog:en": "conventional-changelog -p conventionalcommits -r 0 -o CHANGELOG.md",
     "changelog:zh": "conventional-changelog -p conventionalcommits -r 0 -n changelog.zh-CN.config.mjs -o CHANGELOG.zh-CN.md",
@@ -35,6 +35,10 @@
     "vue": "^3.5.0"
   },
   "devDependencies": {
+    "@uilo/cli-ci": "^0.1.0",
+    "@uilo/cli-publish": "^0.1.2",
+    "@uilo/cli-rules": "^0.3.0",
+    "@uilo/config": "^0.2.20",
     "@vitest/browser": "2.1.9",
     "@vitest/coverage-v8": "^2.1.8",
     "conventional-changelog": "^8.1.3",
@@ -47,11 +51,7 @@
     "typescript": "^5.7.2",
     "vitest": "^2.1.8",
     "vue": "^3.5.13",
-    "vue-router": "^4.5.0",
-    "@uilo/cli-publish": "^0.1.2",
-    "@uilo/config": "^0.2.12",
-    "@uilo/cli-rules": "^0.2.0",
-    "@uilo/cli-ci": "^0.1.0"
+    "vue-router": "^4.5.0"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm exec lint-staged"
