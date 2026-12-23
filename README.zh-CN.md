@@ -9,8 +9,6 @@
 
 [English](https://github.com/UiloOrg/kit-navigation/blob/main/README.md) | 简体中文
 
-> 自动生成，请修改包内 `content/zh-CN.md` 后运行 `pnpm docs:gen`。
-
 统一 Vue 3 应用的导航入口：`push / replace / go / back / forward`、插件管道、跳转策略分流与透传参数。
 
 - 分类：函数

@@ -9,8 +9,6 @@
 
 English | [简体中文](https://github.com/UiloOrg/kit-navigation/blob/main/README.zh-CN.md)
 
-> Auto-generated. Edit `content/zh-CN.md` in this package, then run `pnpm docs:gen`.
-
 A single navigation entry for Vue 3 apps: `push / replace / go / back / forward`, plugin pipeline, strategy routing and pass-through params.
 
 - Category: Functions
