@@ -28,15 +28,13 @@
     "test:rules": "uilo-agents-md check",
     "changelog": "pnpm changelog:en && pnpm changelog:zh",
     "changelog:en": "conventional-changelog -p conventionalcommits -r 0 -o CHANGELOG.md",
-    "changelog:zh": "conventional-changelog -p conventionalcommits -r 0 -n changelog.zh-CN.config.mjs -o CHANGELOG.zh-CN.md",
-    "release": "uilo-release"
+    "changelog:zh": "conventional-changelog -p conventionalcommits -r 0 -n changelog.zh-CN.config.mjs -o CHANGELOG.zh-CN.md"
   },
   "peerDependencies": {
     "vue": "^3.5.0"
   },
   "devDependencies": {
     "@uilo/cli-ci": "^1.0.0",
-    "@uilo/cli-publish": "^0.1.2",
     "@uilo/cli-agents-md": "^1.0.0",
     "@uilo/config": "^1.0.0",
     "@vitest/browser": "2.1.9",
