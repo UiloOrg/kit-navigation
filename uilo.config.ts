@@ -12,8 +12,8 @@ export default defineUiloConfig({
       sitePath: 'components/kit-navigation',
       category: { 'zh-CN': '函数', 'en-US': 'Functions' },
       readmeBanner: {
-        light: './assets/uilo-kit-lockup.svg',
-        dark: './assets/uilo-kit-lockup-dark.svg',
+        light: '/brand/uilo-kit-lockup.svg',
+        dark: '/brand/uilo-kit-lockup-dark.svg',
         alt: 'Uilo Kit',
         width: 168,
       },

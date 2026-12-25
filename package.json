@@ -1,7 +1,7 @@
 {
   "name": "@uilo/kit-navigation",
   "version": "1.0.0",
-  "description": "Uilo 导航核心：统一 push/replace、插件管道、跳转策略与透传参数",
+  "description": "Uilo navigation core: unified push/replace, plugin pipeline, navigation strategies and pass-through parameters",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
