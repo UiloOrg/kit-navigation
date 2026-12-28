@@ -387,7 +387,7 @@ new PreventError(reason: unknown, message?: string)
 
 ```ts
 (to: ResolvedLocation, from: ResolvedLocation, ctx: NavigationContext) =>
-  ResolvedLocation | false | Promise<ResolvedLocation | false>;
+  ResolvedLocation | false | (Promise<ResolvedLocation | false>);
 ```
 
 #### `NavigationStrategy`
