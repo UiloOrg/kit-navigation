@@ -1,6 +1,6 @@
 {
   "name": "@uilo/kit-navigation",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Uilo navigation core: unified push/replace, plugin pipeline, navigation strategies and pass-through parameters",
   "type": "module",
   "main": "./dist/index.js",
