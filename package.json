@@ -28,7 +28,9 @@
     "test:rules": "uilo-agents-md check",
     "changelog": "pnpm changelog:en && pnpm changelog:zh",
     "changelog:en": "conventional-changelog -p conventionalcommits -r 0 -o CHANGELOG.md",
-    "changelog:zh": "conventional-changelog -p conventionalcommits -r 0 -n changelog.zh-CN.config.mjs -o CHANGELOG.zh-CN.md"
+    "changelog:zh": "conventional-changelog -p conventionalcommits -r 0 -n changelog.zh-CN.config.mjs -o CHANGELOG.zh-CN.md",
+    "prepack": "pnpm run build",
+    "prepublishOnly": "pnpm test"
   },
   "peerDependencies": {
     "vue": "^3.5.0"
@@ -52,7 +54,8 @@
     "vue-router": "^4.5.0"
   },
   "simple-git-hooks": {
-    "pre-commit": "pnpm exec lint-staged"
+    "pre-commit": "pnpm exec lint-staged && node -e \"const {execFileSync}=require('node:child_process');const s=execFileSync('git',['show',':AGENTS.md'],{encoding:'utf8'});if(!s.includes('[BOOTSTRAP.md]'))process.exit(1)\"",
+    "pre-push": "pnpm run ci"
   },
   "engines": {
     "node": ">=24"
